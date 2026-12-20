@@ -1,0 +1,172 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./docs/assets/hero-light.svg" />
+  <img src="./docs/assets/hero-dark.svg" alt="ship-flow — 通用跨项目全周期多 Agent 开发与发布工作流 Skill" width="100%" />
+</picture>
+
+<br />
+
+[![Version](https://img.shields.io/badge/release-v1.0.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
+[![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#快速安装)
+[![Zero Deps](https://img.shields.io/badge/external_deps-zero-57606A?style=flat-square)](#核心支柱)
+[![GitHub Stars](https://img.shields.io/github/stars/fabioLiang/ship-flow?style=social)](https://github.com/fabioLiang/ship-flow)
+
+**独立自包含、跨平台通用的 AI 开发工作流 Skill——无论从零新建还是半途接入，都能稳健推进至可验证、画廊级的开源交付。**
+
+[快速安装](#快速安装) · [工作流转](#工作流转) · [核心支柱](#核心支柱) · [看板与指令中心](#看板与指令中心) · [更新与拉取](#更新检查与安全拉取) · [最近更新](#最近更新) · [English](./README.md) | **简体中文**
+
+</div>
+
+---
+
+## 快速安装
+
+`ship-flow` 是**零外部依赖、开箱即用的独立 Agent Skill**（`SKILL.md` + `references/` + `scripts/` + `assets/`）。
+
+| 平台 | 安装方式 / 目标目录 |
+| :--- | :--- |
+| **Antigravity** | 克隆至工作区 `.agents/skills/ship-flow`，或通过 Skills / `save_skill` 导入该目录 |
+| **Claude Code** | `git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow` *（或项目内 `.claude/skills/ship-flow`）* |
+| **Codex / 其他兼容 CLI** | `git clone https://github.com/fabioLiang/ship-flow.git ~/.codex/skills/ship-flow` *（按各 CLI 约定的 skills 目录调整）* |
+
+装好后直接用大白话开聊即可：
+- **从零新建（0→1）**：`用 ship-flow 从零搭一个 <项目想法>`
+- **半途 / 存量接入**：`用 ship-flow 接入这个现有项目`
+
+---
+
+## 工作流转
+
+```mermaid
+flowchart LR
+    Start["开场自适应\nguided 新手 / concise 老手"] --> Grill["1. Grill\n追问定边界\n（跳过已说清的）"]
+    Grill --> Reuse["复用优先扫描\nGitHub 与主流平台\n（5 项反 AI-Slop 筛查）"]
+    Reuse --> Plan["2. Plan\n决策表、分工\n与 Hard Gates"]
+    Plan --> Goal["3. Goal 定节奏\ngate/Agile 或 waterfall"]
+    Goal --> Waves["4. 多波次并行\n契约先冻结 +\n互斥 Mandate"]
+    Waves --> QA["5. 独立验收\n只读门禁 +\n隐私与实机 QA"]
+    QA --> Ship["6. 发布闭环\nPR / CI / 部署\n与可选 Tauri v2"]
+```
+
+### 自适应上手与双模式状态机（无需记忆 `/` 斜杠指令）
+
+| 维度 | 选项 A（默认） | 选项 B |
+| :--- | :--- | :--- |
+| **开场风格** | **`guided` 新手引导**：先给 4 步大白话清单，手把手带路 | **`concise` 老手极简**：零教学铺垫，只问关键缺口，极限省 Token |
+| **执行模式** | **`gate` / Agile（敏捷拍板）**：过 CI 后停在 **Draft PR** 等你点头再合并 | **`waterfall`（全自动瀑布）**：仅在**关键词 + 明确终点**时启用，到达终点自动复位 `gate` |
+
+> **高危红线兜底** — 即使在 `waterfall` 模式下，遇到 `force-push`、改写历史、删除未合并分支、GPL/AGPL/LGPL 依赖、密钥轮换、付费/外部授权或改全局规则时，**一律强制降级回 `gate` 并停下等你确认**。
+
+---
+
+## 核心支柱
+
+| 支柱 | 解决什么问题 |
+| :--- | :--- |
+| **🧭 原生内置 `Grill → Plan → Goal`** | 在 Antigravity / Claude Code / Codex 上体验完全一致，零平台专属斜杠指令依赖。 |
+| **♻️ 双层复用优先 & 反 AI-Slop** | 动手前先扫 GitHub 与主流包/软件发布平台，最大化成熟包与整引擎复用率，严拒一夜零用户 AI 拼装库。 |
+| **🧩 Control / Execution 严格分离** | 主会话只做规划、分流与把关，执行一律委派给目录交集为空的专职 Worker，杜绝写冲突。 |
+| **🩹 半途项目 5 步无损接入** | 中途接入不推翻业务代码：只读体检 → 安全基线门禁 → 增量骨架 → 小 PR 跑通 → 归档冲突旧规则。 |
+| **🔒 隐私审计、README 与审美精修** | 自动扫本地路径、`.env*`、密钥、邮箱、Git 作者与图片 EXIF/GPS；交付双语画廊级基线 + 可选审美精修轮。 |
+| **🚀 完整 Git 治理与跨平台发布** | `noreply` 邮箱、Conventional Commits、`git revert` 回滚、Beta → 正式版晋级、可选 Tauri v2 打包与每周 Cron 巡检。 |
+
+---
+
+## 看板与指令中心
+
+`assets/dashboard.template.html` 内置**双视图、深/浅自适应的交互式节点看板**，在关键节点（及你说 `看看板` 时）自动覆写同一份文件：
+
+1. **`📊 运行总览`** — 顶部流程阶段条（`Grill → Plan → Goal → Build → QA → Release`）、`activeNode` 动态高亮拓扑、`运行中 / 已完成 / 总计` Subagent 计数、刷新触发事件、Hard Gates 灯牌、可筛选 Mandate 编队卡片与里程碑进度条。
+2. **`⌘ 指令速查`** — 主区直接展示 **`ship-flow` 全部自有通用指令**（附 `推荐` 标签与一键复制按钮）；底部通过**默认折叠的 `<details>` 区域**按标签收纳各平台可选搭配指令（**Antigravity / Claude Code / Codex**），主界面清爽不杂乱。
+
+*（诚实说明：该看板是关键节点自动覆写的单文件快照，秒级实时执行状态请查看宿主平台自带的任务 / 子代理列表。）*
+
+---
+
+## 更新检查与安全拉取
+
+`scripts/check-update.sh` 默认**每 7 天最多检查一次** `fabioLiang/ship-flow` 最新 Release，离线静默跳过，且**未经你确认绝不自动覆盖本地文件**：
+
+```bash
+bash <skill_dir>/scripts/check-update.sh                # 7 天静默检查（自动尊重跳过版本）
+bash <skill_dir>/scripts/check-update.sh --force        # 跳过缓存立即检查
+bash <skill_dir>/scripts/check-update.sh --skip 1.1.0   # 跳过指定版本提示
+bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取、校验 SKILL.md、备份并安全替换（失败自动回滚）
+```
+
+设置 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭检查，设置 `SHIP_FLOW_REPO=<owner>/<repo>` 可切换至你的 Fork 仓库。
+
+---
+
+## 最近更新
+
+### v1.0.0（最新）
+- **更新日期**：`2026-12-20`
+- **更新内容**：
+  - **首个开源正式版**：独立自包含 19 份 Skill 文件（`SKILL.md`、`CHANGELOG.md`、6 份按需 `references/`、4 份 `scripts/`、7 份 `assets/`）。
+  - **新手/老手自适应 & 原生 `Grill → Plan → Goal`**：开场可切 `guided` / `concise`，无需任何平台斜杠指令。
+  - **双层 Reuse-First 与 5 项反 AI-Slop 筛查**：覆盖 GitHub 及主流开源/软件发布平台，最大化经验证复用率。
+  - **半途项目接入、双模式与完整 Git 治理**：5 步无损接入、持久化 `gate`/`waterfall` 状态机、`.env*` + 可选 EXIF 隐私扫描、可选 Tauri v2 与每周 Cron 巡检。
+  - **双视图看板与四模式安全更新器**：内置总览 + 指令速查（含折叠三平台可选指令）及 `check-update.sh`（默认 / `--force` / `--skip` / `--apply`）。
+
+---
+
+<details>
+<summary><strong>📦 技术附录 — 完整目录结构（19 份 Skill 文件 + 仓库文件）</strong></summary>
+
+<br />
+
+```text
+ship-flow/
+├── SKILL.md                              # 总控入口、6 条铁律、双模式与原生 Grill→Plan→Goal
+├── CHANGELOG.md                          # 语义化版本变更记录
+├── references/                           # 按阶段按需加载模块（极省 Token）
+│   ├── reuse-and-screening.md            # 双层开源复用扫描与 5 项反 AI-Slop 筛查
+│   ├── adopt-existing.md                 # 半途 / 存量项目 5 步无损接入指南
+│   ├── agent-roles.md                    # Control/Execution 分离、Mandate 分工与避雷清单
+│   ├── ticket-and-gates.md               # 0→1 垂直切片、可恢复现场表、Hard Gates 与 QA
+│   ├── readme-and-privacy.md             # 隐私/EXIF/协议审计、README 规范与审美精修轮
+│   └── release-and-pulse.md              # Git/GitHub 治理、Tauri v2 发布与每周 Cron 巡检
+├── scripts/
+│   ├── check-update.sh                   # 7 天静默检查、--force、--skip 与安全回滚 --apply
+│   ├── verify-gates.template.sh          # 多栈通用门禁脚本模板（Node/Python/Rust/Go）
+│   ├── privacy-scan.template.sh          # 路径、.env*、密钥、邮箱、Git 作者与可选 EXIF 扫描
+│   └── gh-pulse.template.sh              # 只读 GitHub + 竞品周检模板
+├── assets/
+│   ├── AGENTS.template.md                # 可直接拷贝的精简 AGENTS.md 模板
+│   ├── tickets.template.md               # 含 Execution Mode 的可恢复现场表与工单模板
+│   ├── dashboard.template.html           # 双视图交互式快照看板与指令速查中心
+│   └── github/                           # 跨栈通用 ci.template.yml、PR 与 Issue 模板
+├── docs/assets/hero-{dark,light}.svg     # GitHub 深/浅双主题自适应 SVG Hero
+├── .github/workflows/ci.yml              # 自检 CI（bash、YAML、SVG XML、隐私扫描）
+├── README.md & README.zh-CN.md           # 1:1 对齐中英文双语文档
+└── LICENSE                               # MIT 开源协议
+```
+
+</details>
+
+---
+
+## 致谢与合规声明
+
+头脑风暴、规范驱动与工程审查清单理念致谢以下开源 **MIT** 项目：[obra/superpowers](https://github.com/obra/superpowers)、[github/spec-kit](https://github.com/github/spec-kit)、[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) 与 [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)。`ship-flow` 全文独立原创编写，零源码抄袭。
+
+## 开源许可
+
+[MIT](./LICENSE) © 2026 fabioLiang
+
+---
+
+<div align="center">
+
+### 支持 `ship-flow` ⭐
+
+如果 **ship-flow** 能帮你更稳、更省心地推进项目并少踩 AI 开发的坑，欢迎点一个 **⭐ Star / 收藏** 支持一下！
+
+[![GitHub Stars](https://img.shields.io/github/stars/fabioLiang/ship-flow?style=social)](https://github.com/fabioLiang/ship-flow)
+
+</div>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="340" viewBox="0 0 1280 340" role="img" aria-label="ship-flow universal multi-agent workflow skill">
+  <defs>
+    <linearGradient id="bg-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1117"/>
+      <stop offset="55%" stop-color="#131924"/>
+      <stop offset="100%" stop-color="#1A2230"/>
+    </linearGradient>
+    <linearGradient id="accent-line" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#58A6FF" stop-opacity="0.1"/>
+      <stop offset="50%" stop-color="#58A6FF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#3FB950" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="title-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F0F6FC"/>
+      <stop offset="100%" stop-color="#B8D4F5"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="340" rx="20" fill="url(#bg-dark)"/>
+  <rect x="18" y="18" width="1244" height="304" rx="14" fill="none" stroke="#30363D" stroke-width="1"/>
+
+  <!-- Subtle workflow topology motif -->
+  <g opacity="0.28" stroke="url(#accent-line)" stroke-width="1.5" fill="none">
+    <path d="M90 250 L260 250 L380 215 L560 215 L690 250 L910 250 L1060 215 L1190 215"/>
+    <path d="M260 250 L380 282 L560 282 L690 250"/>
+  </g>
+  <g opacity="0.45">
+    <circle cx="90" cy="250" r="5" fill="#58A6FF"/>
+    <circle cx="260" cy="250" r="5" fill="#58A6FF"/>
+    <circle cx="380" cy="215" r="4" fill="#79C0FF"/>
+    <circle cx="560" cy="215" r="4" fill="#79C0FF"/>
+    <circle cx="380" cy="282" r="4" fill="#56D364"/>
+    <circle cx="560" cy="282" r="4" fill="#56D364"/>
+    <circle cx="690" cy="250" r="5" fill="#58A6FF"/>
+    <circle cx="910" cy="250" r="5" fill="#3FB950"/>
+    <circle cx="1060" cy="215" r="5" fill="#3FB950"/>
+    <circle cx="1190" cy="215" r="5" fill="#F0F6FC"/>
+  </g>
+
+  <!-- Brand title -->
+  <text x="640" y="118" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="68" font-weight="700" letter-spacing="-1.5" fill="url(#title-grad)">ship-flow</text>
+
+  <!-- Tagline -->
+  <text x="640" y="162" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="400" fill="#9DA7B3">Universal Zero-to-Ship &amp; Brownfield Multi-Agent Workflow Skill</text>
+
+  <!-- Pill badges row -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" fill="#C9D1D9">
+    <rect x="208" y="196" width="194" height="32" rx="16" fill="#161B22" stroke="#30363D"/>
+    <text x="305" y="216" text-anchor="middle">Grill → Plan → Goal</text>
+
+    <rect x="418" y="196" width="194" height="32" rx="16" fill="#161B22" stroke="#30363D"/>
+    <text x="515" y="216" text-anchor="middle">Anti-AI-Slop Reuse</text>
+
+    <rect x="628" y="196" width="210" height="32" rx="16" fill="#161B22" stroke="#30363D"/>
+    <text x="733" y="216" text-anchor="middle">Gate/Agile ⇄ Waterfall</text>
+
+    <rect x="854" y="196" width="218" height="32" rx="16" fill="#161B22" stroke="#30363D"/>
+    <text x="963" y="216" text-anchor="middle">Antigravity·Claude·Codex</text>
+  </g>
+</svg>

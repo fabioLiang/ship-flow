@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ship-flow · 运行架构与指令看板</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-5 min-w-0">
+
+    <!-- Header: Project, View Switcher, Mode & Live Snapshot Meta -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0 space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 id="project-title" class="text-lg font-semibold tracking-tight"></h1>
+            <span id="mode-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border"></span>
+          </div>
+          <p id="project-meta" class="text-xs text-[var(--muted-foreground)] font-mono break-all"></p>
+        </div>
+
+        <!-- Prominent 2-Tab View Switcher -->
+        <nav aria-label="看板视图切换" class="inline-flex items-center p-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-medium">
+          <button id="tab-overview" data-view="overview" class="view-tab px-3 py-1.5 rounded-md transition whitespace-nowrap">
+            📊 运行总览
+          </button>
+          <button id="tab-commands" data-view="commands" class="view-tab px-3 py-1.5 rounded-md transition whitespace-nowrap">
+            ⌘ 指令速查
+          </button>
+        </nav>
+      </div>
+
+      <!-- Compact Counters & Trigger Meta -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--card-border)] text-xs">
+        <div class="flex flex-wrap items-center gap-2 font-mono">
+          <span class="px-2.5 py-1 rounded-md bg-[var(--content)] border border-[var(--card-border)]">
+            Subagents: <span class="text-[var(--primary)]">运行中 <strong id="count-running">0</strong></span> / <span class="text-[var(--success)]">已完成 <strong id="count-done">0</strong></span> / 总计 <strong id="count-total">0</strong>
+          </span>
+          <span class="px-2.5 py-1 rounded-md bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)]">
+            触发事件: <span id="trigger-reason" class="text-[var(--foreground)]"></span>
+          </span>
+        </div>
+        <span class="font-mono text-[var(--muted-foreground)]">
+          最后更新: <span id="snapshot-time" class="text-[var(--foreground)]"></span>
+        </span>
+      </div>
+    </header>
+
+    <!-- VIEW 1: Overview -->
+    <main id="view-overview" class="space-y-5 min-w-0">
+
+      <!-- Workflow Stage Stepper -->
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <h2 class="text-sm font-semibold">流程阶段进度</h2>
+          <span id="stage-summary" class="font-mono text-[var(--muted-foreground)]"></span>
+        </div>
+        <div class="overflow-x-auto pb-1">
+          <ol id="stage-stepper" class="flex items-center gap-2 min-w-max text-xs"></ol>
+        </div>
+        <div class="space-y-1.5 pt-1">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span id="milestone-summary"></span>
+            <span id="progress-pct" class="font-mono tabular-nums font-medium text-[var(--foreground)]"></span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="progress-bar" class="h-full rounded-full bg-[var(--primary)] transition-all duration-300"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Architecture Topology (Dynamic activeNode) -->
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold">运行架构拓扑（Control / Execution 分离）</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">当前环节自动高亮 · 点击任意节点查看详情</span>
+        </div>
+        <div class="overflow-x-auto pb-1">
+          <div id="topo-row" class="flex items-center gap-2 min-w-max text-xs"></div>
+        </div>
+        <div id="node-detail" class="text-xs text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--card-border)] rounded-lg px-3 py-2"></div>
+      </section>
+
+      <!-- Gates Row -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="gates-grid"></section>
+
+      <!-- Subagent Roster & Milestones -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 min-w-0">
+        <section class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">Subagent 编队与互斥 Mandate</h2>
+            <div id="agent-filters" class="flex items-center gap-1.5 text-xs overflow-x-auto whitespace-nowrap"></div>
+          </div>
+          <div id="agents-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3 min-w-0">
+          <h2 class="text-sm font-semibold">里程碑进度</h2>
+          <ul id="milestones-list" class="space-y-2 text-xs"></ul>
+        </section>
+      </div>
+    </main>
+
+    <!-- VIEW 2: Command Center -->
+    <main id="view-commands" class="hidden space-y-5 min-w-0">
+      <!-- Primary: ship-flow Native Commands -->
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <h2 class="text-sm font-semibold">ship-flow 自有指令与口令（跨平台通用）</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">无需记住任何 `/` 斜杠前缀 · Antigravity / Claude Code / Codex 均直接生效 · 点击右侧一键复制</p>
+          </div>
+        </div>
+        <div id="native-commands-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- Secondary (Collapsed by default): Optional Platform Commands -->
+      <details class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 group">
+        <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <h2 class="text-sm font-semibold">各平台可选搭配指令（Antigravity · Claude Code · Codex）</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">非必需 · 平台自带指令，搭配使用体验更佳（点击展开）</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] group-open:hidden">展开查看</span>
+          <span class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hidden group-open:inline">收起</span>
+        </summary>
+
+        <div class="pt-4 mt-4 border-t border-[var(--card-border)] space-y-3">
+          <div id="platform-tabs" class="flex flex-wrap items-center gap-2 text-xs"></div>
+          <div id="platform-commands-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </details>
+    </main>
+
+    <!-- Footer Note -->
+    <footer class="text-xs text-[var(--muted-foreground)] flex flex-wrap justify-between gap-2 pt-1">
+      <span>说明：单文件节点快照看板（关键节点自动覆写更新）；秒级实时状态请看宿主平台原生任务 / 子代理列表。</span>
+      <span>ship-flow · v1.0.0</span>
+    </footer>
+  </div>
+
+  <script>
+    // Overwrite SNAPSHOT with verified data read from docs/tickets/ & active task list.
+    const SNAPSHOT = {
+      project: "<owner>/<repo>",
+      releaseLine: "M1 – M3",
+      branch: "main",
+      commit: "<short-sha>",
+      mode: "gate", // "gate" | "waterfall"
+      modeUntil: "", // e.g. "M3 Pages deployed" when waterfall
+      stage: "grill", // "grill" | "plan" | "goal" | "build" | "qa" | "release"
+      activeNode: "coordinator", // "user" | "coordinator" | "contracts" | "workers" | "verifier" | "github"
+      nodeStates: {
+        user: "done",
+        coordinator: "active",
+        contracts: "pending",
+        workers: "pending",
+        verifier: "pending",
+        github: "pending"
+      },
+      triggerReason: "初始化快照",
+      updatedAt: "YYYY-MM-DD HH:mm",
+      nodeNotes: {
+        user: "设定目标、完成内置 Grill → Plan → Goal 对齐，决定 Agile(gate) / waterfall 模式并在关键节点拍板。",
+        coordinator: "唯一入口，永不直接改业务源码/文档或跑重型构建，仅负责分流、冻结与调度。",
+        contracts: "先行冻结共享类型/接口与 lockfile，把当前进度与 Execution Mode 写入 docs/tickets/ 现场表。",
+        workers: "同一波次并发 Worker 的目录 Mandate 交集为空，从制度上杜绝写冲突。",
+        verifier: "严格只读：执行 verify-gates.sh、privacy-scan.sh 与桌面/移动实机 QA。",
+        github: "独立特性分支 → PR → CI 全绿；gate 模式停在 Draft PR，waterfall 模式到达终点后自动复位。"
+      },
+      gates: [
+        { label: "Hard Gates", value: "0/4", status: "pending" },
+        { label: "Unit Tests", value: "pending", status: "pending" },
+        { label: "Privacy Scan", value: "pending", status: "pending" },
+        { label: "Browser QA", value: "pending", status: "pending" }
+      ],
+      milestones: [
+        { id: "M1", title: "Scaffold & Contracts", status: "pending" },
+        { id: "M2", title: "Core & UI Implementation", status: "pending" },
+        { id: "M3", title: "Privacy, README & Ship", status: "pending" }
+      ],
+      agents: [
+        { role: "tooling-worker", mandate: "package.json, lockfile, CI", wave: "Wave 1", status: "pending", note: "尚未派发" },
+        { role: "core-worker", mandate: "packages/core/src/**", wave: "Wave 2", status: "pending", note: "等待契约冻结" },
+        { role: "ui-worker", mandate: "apps/web/src/components/**", wave: "Wave 3", status: "pending", note: "等待内核完成" },
+        { role: "verifier-worker", mandate: "只读验收与门禁", wave: "Wave 4", status: "pending", note: "最终把关" }
+      ]
+    };
+
+    const STAGES = [
+      { id: "grill", label: "1. Grill" },
+      { id: "plan", label: "2. Plan" },
+      { id: "goal", label: "3. Goal" },
+      { id: "build", label: "4. Build" },
+      { id: "qa", label: "5. QA" },
+      { id: "release", label: "6. Release" }
+    ];
+
+    const TOPO_NODES = [
+      { id: "user", title: "用户", sub: "Grill / 拍板" },
+      { id: "coordinator", title: "Coordinator", sub: "Control Plane" },
+      { id: "contracts", title: "契约冻结 & 锁文件", sub: "Repo Truth" },
+      { id: "workers", title: "并行 Workers", sub: "互斥 Mandate" },
+      { id: "verifier", title: "Verifier / QA", sub: "只读复核" },
+      { id: "github", title: "GitHub PR / CI", sub: "部署 / Release" }
+    ];
+
+    const NATIVE_COMMAND_GROUPS = [
+      {
+        title: "启动与接入",
+        items: [
+          { cmd: "用 ship-flow 从零搭一个 <项目想法>", desc: "新项目 0→1，自动走 Grill → Plan → Goal。", recommended: true },
+          { cmd: "用 ship-flow 接入这个现有项目", desc: "半途/存量项目 5 步无损接入，不重写业务代码。", recommended: true },
+          { cmd: "切新手", desc: "展开清晰 4 步大白话引导清单。", recommended: false },
+          { cmd: "切老手", desc: "极简模式，跳过教学铺垫省 Token。", recommended: false }
+        ]
+      },
+      {
+        title: "双模式切换（写入现场表）",
+        items: [
+          { cmd: "waterfall 跑到 <终点> 上线", desc: "显式授权全自动瀑布，终点后自动复位 gate。", recommended: true },
+          { cmd: "切回 gate", desc: "恢复 Agile 敏捷拍板（同义词：agile / 先停下等我拍板）。", recommended: true }
+        ]
+      },
+      {
+        title: "进度、审美与巡检",
+        items: [
+          { cmd: "看看板", desc: "刷新当前节点架构拓扑、编队状态与门禁灯牌。", recommended: true },
+          { cmd: "开启审美精修轮 (Visual Craft Pass)", desc: "基于味觉锚点与概念稿精修 README / UI。", recommended: false },
+          { cmd: "跑一次 GitHub 与竞品巡检", desc: "只读执行 gh-pulse.sh 汇总 Issues / PR / CI / 竞品。", recommended: false }
+        ]
+      },
+      {
+        title: "版本更新与拉取",
+        items: [
+          { cmd: "检查 ship-flow 更新", desc: "跳过 7 天缓存立刻查询最新 GitHub Release。", recommended: true },
+          { cmd: "更新 ship-flow", desc: "确认后备份旧版、拉取校验并安全替换。", recommended: false },
+          { cmd: "跳过此版本", desc: "静默忽略当前提示版本，直到有更新 release。", recommended: false }
+        ]
+      }
+    ];
+
+    const PLATFORM_COMMANDS = {
+      Antigravity: [
+        { cmd: "/plan", desc: "生成独立计划卡片并提供 Proceed 确认按钮。" },
+        { cmd: "/grill-me", desc: "以交互式选择题弹窗逐项对齐需求边界。" },
+        { cmd: "/goal", desc: "长周期任务防中途停步，持续推进直到目标达成。" },
+        { cmd: "/schedule", desc: "配置原生 Cron 定时任务（如每周只读巡检）。" },
+        { cmd: "/browser", desc: "唤起内置浏览器做实机桌面/移动 QA 与截图。" }
+      ],
+      "Claude Code": [
+        { cmd: "Shift+Tab", desc: "切换只读 Plan Mode，先出方案再动代码。" },
+        { cmd: "/compact", desc: "手动压缩长对话上下文，控制 Token 开销。" },
+        { cmd: "/clear", desc: "新里程碑清空上下文，凭 docs/tickets/ 现场表恢复。" },
+        { cmd: "/permissions", desc: "精细管理命令与文件写入审批边界。" }
+      ],
+      Codex: [
+        { cmd: "/approvals", desc: "切换只读 / 自动审批安全级别。" },
+        { cmd: "/compact", desc: "压缩当前会话上下文，保留关键约束。" },
+        { cmd: "/diff", desc: "快速审阅当前工作区全部改动差异。" },
+        { cmd: "AGENTS.md", desc: "项目根目录铁律文件，会话启动自动加载。" }
+      ]
+    };
+
+    const STATUS_MAP = {
+      done: { label: "已完成", cls: "border-[var(--success)] text-[var(--success)]" },
+      running: { label: "运行中", cls: "border-[var(--primary)] text-[var(--primary)]" },
+      active: { label: "进行中", cls: "border-[var(--primary)] text-[var(--primary)]" },
+      blocked: { label: "阻塞", cls: "border-[var(--error)] text-[var(--error)]" },
+      pending: { label: "待命", cls: "border-[var(--border)] text-[var(--muted-foreground)]" },
+      pass: { label: "PASS", cls: "text-[var(--success)]" },
+      fail: { label: "FAIL", cls: "text-[var(--error)]" },
+      warn: { label: "WARN", cls: "text-[var(--warning)]" }
+    };
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    async function copyText(text, btn) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        const orig = btn.textContent;
+        btn.textContent = "已复制 ✓";
+        btn.classList.add("text-[var(--success)]", "border-[var(--success)]");
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove("text-[var(--success)]", "border-[var(--success)]");
+        }, 1400);
+      } catch (_err) {
+        btn.textContent = "请手动复制";
+      }
+    }
+
+    // Header populate
+    document.getElementById("project-title").textContent = `${SNAPSHOT.project} · ${SNAPSHOT.releaseLine}`;
+    document.getElementById("project-meta").textContent = `branch: ${SNAPSHOT.branch} · commit: ${SNAPSHOT.commit}`;
+    document.getElementById("trigger-reason").textContent = SNAPSHOT.triggerReason || "手动刷新";
+    document.getElementById("snapshot-time").textContent = SNAPSHOT.updatedAt;
+
+    const runningCount = SNAPSHOT.agents.filter(a => a.status === "running").length;
+    const doneAgentCount = SNAPSHOT.agents.filter(a => a.status === "done").length;
+    document.getElementById("count-running").textContent = String(runningCount);
+    document.getElementById("count-done").textContent = String(doneAgentCount);
+    document.getElementById("count-total").textContent = String(SNAPSHOT.agents.length);
+
+    const badge = document.getElementById("mode-badge");
+    if (SNAPSHOT.mode === "waterfall") {
+      badge.textContent = SNAPSHOT.modeUntil ? `WATERFALL → ${SNAPSHOT.modeUntil}` : "WATERFALL";
+      badge.className += " border-[var(--warning)] text-[var(--warning)]";
+    } else {
+      badge.textContent = "GATE / AGILE (Draft PR 确认)";
+      badge.className += " border-[var(--success)] text-[var(--success)]";
+    }
+
+    // View tabs
+    const tabBtns = Array.from(document.querySelectorAll(".view-tab"));
+    function switchView(view) {
+      document.getElementById("view-overview").classList.toggle("hidden", view !== "overview");
+      document.getElementById("view-commands").classList.toggle("hidden", view !== "commands");
+      tabBtns.forEach(btn => {
+        const active = btn.dataset.view === view;
+        btn.classList.toggle("bg-[var(--card)]", active);
+        btn.classList.toggle("text-[var(--foreground)]", active);
+        btn.classList.toggle("shadow-sm", active);
+        btn.classList.toggle("text-[var(--muted-foreground)]", !active);
+      });
+    }
+    tabBtns.forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+    switchView("overview");
+
+    // Stage stepper
+    const activeStageIdx = Math.max(0, STAGES.findIndex(s => s.id === SNAPSHOT.stage));
+    const allStagesDone = SNAPSHOT.stage === "done";
+    document.getElementById("stage-summary").textContent = allStagesDone
+      ? "全部 6 阶段完成"
+      : `当前阶段: ${STAGES[activeStageIdx].label}`;
+    document.getElementById("stage-stepper").innerHTML = STAGES.map((s, idx) => {
+      let cls = "border-[var(--border)] text-[var(--muted-foreground)] bg-[var(--content)]";
+      let mark = "○";
+      if (allStagesDone || idx < activeStageIdx) {
+        cls = "border-[var(--success)] text-[var(--success)] bg-[var(--content)]";
+        mark = "✓";
+      } else if (idx === activeStageIdx) {
+        cls = "border-[var(--primary)] text-[var(--primary)] bg-[var(--content)] font-semibold";
+        mark = "●";
+      }
+      const sep = idx < STAGES.length - 1 ? `<span class="text-[var(--muted-foreground)]">→</span>` : "";
+      return `<li class="px-2.5 py-1.5 rounded-lg border ${cls} whitespace-nowrap">${mark} ${escapeHtml(s.label)}</li>${sep}`;
+    }).join("");
+
+    // Milestone progress bar
+    const doneMs = SNAPSHOT.milestones.filter(m => m.status === "done").length;
+    const totalMs = SNAPSHOT.milestones.length || 1;
+    const pct = Math.round((doneMs / totalMs) * 100);
+    document.getElementById("milestone-summary").textContent = `里程碑：${doneMs} / ${SNAPSHOT.milestones.length} 已完成`;
+    document.getElementById("progress-pct").textContent = `${pct}%`;
+    document.getElementById("progress-bar").style.width = `${pct}%`;
+
+    // Topology row with dynamic activeNode
+    const topoRow = document.getElementById("topo-row");
+    topoRow.innerHTML = TOPO_NODES.map((n, idx) => {
+      const state = (SNAPSHOT.nodeStates && SNAPSHOT.nodeStates[n.id]) || "pending";
+      const stDot = state === "done"
+        ? `<span class="text-[var(--success)]">✓</span>`
+        : state === "active"
+          ? `<span class="text-[var(--primary)]">●</span>`
+          : `<span class="text-[var(--muted-foreground)]">○</span>`;
+      const arrow = idx < TOPO_NODES.length - 1
+        ? `<span class="text-[var(--muted-foreground)]">${idx === 0 ? "⇄" : "→"}</span>`
+        : "";
+      return `
+        <button data-node="${n.id}" class="topo-node px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition text-left">
+          <div class="font-semibold flex items-center gap-1.5">${stDot}<span>${escapeHtml(n.title)}</span></div>
+          <div class="text-[var(--muted-foreground)]">${escapeHtml(n.sub)}</div>
+        </button>${arrow}
+      `;
+    }).join("");
+
+    const detail = document.getElementById("node-detail");
+    const topoBtns = Array.from(document.querySelectorAll(".topo-node"));
+    function selectNode(key) {
+      detail.textContent = SNAPSHOT.nodeNotes[key] || "";
+      topoBtns.forEach(btn => {
+        const isSelected = btn.dataset.node === key;
+        const state = (SNAPSHOT.nodeStates && SNAPSHOT.nodeStates[btn.dataset.node]) || "pending";
+        btn.classList.toggle("border-[var(--primary)]", isSelected);
+        btn.classList.toggle("border-[var(--success)]", !isSelected && state === "done");
+        btn.classList.toggle("border-[var(--border)]", !isSelected && state !== "done");
+      });
+    }
+    topoBtns.forEach(btn => btn.addEventListener("click", () => selectNode(btn.dataset.node)));
+    selectNode(SNAPSHOT.activeNode || "coordinator");
+
+    // Gates
+    document.getElementById("gates-grid").innerHTML = SNAPSHOT.gates.map(g => {
+      const st = STATUS_MAP[g.status] || STATUS_MAP.pending;
+      return `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(g.label)}</div>
+          <div class="text-sm font-semibold font-mono tabular-nums ${st.cls}">${escapeHtml(g.value)}</div>
+        </div>
+      `;
+    }).join("");
+
+    // Milestones
+    document.getElementById("milestones-list").innerHTML = SNAPSHOT.milestones.map(m => {
+      const st = STATUS_MAP[m.status] || STATUS_MAP.pending;
+      return `
+        <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+          <span class="min-w-0 truncate"><strong class="font-mono">${escapeHtml(m.id)}</strong> · ${escapeHtml(m.title)}</span>
+          <span class="shrink-0 px-2 py-0.5 rounded-full border ${st.cls}">${st.label}</span>
+        </li>
+      `;
+    }).join("");
+
+    // Agents filter & cards
+    let currentFilter = "all";
+    const filtersEl = document.getElementById("agent-filters");
+    const agentsEl = document.getElementById("agents-grid");
+    const filterKeys = ["all", "running", "done", "blocked", "pending"];
+    const filterLabels = { all: "全部", running: "运行中", done: "已完成", blocked: "阻塞", pending: "待命" };
+
+    function renderAgents() {
+      filtersEl.innerHTML = filterKeys.map(k => {
+        const active = k === currentFilter;
+        const cls = active
+          ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+          : "bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)]";
+        return `<button data-filter="${k}" class="px-2 py-0.5 rounded-md border ${cls}">${filterLabels[k]}</button>`;
+      }).join("");
+      filtersEl.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentFilter = btn.dataset.filter;
+          renderAgents();
+        });
+      });
+
+      const list = currentFilter === "all"
+        ? SNAPSHOT.agents
+        : SNAPSHOT.agents.filter(a => a.status === currentFilter);
+
+      if (list.length === 0) {
+        agentsEl.innerHTML = `<div class="col-span-full text-xs text-[var(--muted-foreground)] py-4 text-center">该状态下暂无 Subagent</div>`;
+        return;
+      }
+
+      agentsEl.innerHTML = list.map(a => {
+        const st = STATUS_MAP[a.status] || STATUS_MAP.pending;
+        return `
+          <details class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3 space-y-1.5 min-w-0">
+            <summary class="cursor-pointer list-none flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold font-mono truncate">${escapeHtml(a.role)}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(a.wave)}</div>
+              </div>
+              <span class="shrink-0 text-xs px-2 py-0.5 rounded-full border ${st.cls}">${st.label}</span>
+            </summary>
+            <div class="pt-2 border-t border-[var(--card-border)] text-xs space-y-1">
+              <div><span class="text-[var(--muted-foreground)]">Mandate：</span><code class="break-all">${escapeHtml(a.mandate)}</code></div>
+              <div class="text-[var(--muted-foreground)]">${escapeHtml(a.note)}</div>
+            </div>
+          </details>
+        `;
+      }).join("");
+    }
+    renderAgents();
+
+    // Command Center: ship-flow native commands
+    const nativeGrid = document.getElementById("native-commands-grid");
+    nativeGrid.innerHTML = NATIVE_COMMAND_GROUPS.map((g, gi) => `
+      <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3.5 space-y-2.5 min-w-0">
+        <h3 class="text-xs font-semibold text-[var(--foreground)]">${escapeHtml(g.title)}</h3>
+        <ul class="space-y-2">
+          ${g.items.map((item, ii) => `
+            <li class="flex items-start justify-between gap-2 text-xs pb-2 border-b border-[var(--card-border)] last:border-b-0 last:pb-0">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <code class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--code-foreground)] break-all">${escapeHtml(item.cmd)}</code>
+                  ${item.recommended ? `<span class="px-1.5 py-0.5 rounded-full border border-[var(--primary)] text-[var(--primary)]">推荐</span>` : ""}
+                </div>
+                <p class="text-[var(--muted-foreground)]">${escapeHtml(item.desc)}</p>
+              </div>
+              <button data-copy-group="${gi}" data-copy-idx="${ii}" class="copy-native shrink-0 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition">复制</button>
+            </li>
+          `).join("")}
+        </ul>
+      </div>
+    `).join("");
+
+    nativeGrid.querySelectorAll(".copy-native").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const gi = Number(btn.dataset.copyGroup);
+        const ii = Number(btn.dataset.copyIdx);
+        copyText(NATIVE_COMMAND_GROUPS[gi].items[ii].cmd, btn);
+      });
+    });
+
+    // Command Center: collapsible platform optional commands
+    const platformNames = Object.keys(PLATFORM_COMMANDS);
+    let currentPlatform = platformNames[0];
+    const platTabsEl = document.getElementById("platform-tabs");
+    const platListEl = document.getElementById("platform-commands-list");
+
+    function renderPlatformCommands() {
+      platTabsEl.innerHTML = platformNames.map(name => {
+        const active = name === currentPlatform;
+        const cls = active
+          ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+          : "bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)]";
+        return `<button data-plat="${escapeHtml(name)}" class="px-3 py-1 rounded-md border transition ${cls}">${escapeHtml(name)}</button>`;
+      }).join("");
+      platTabsEl.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentPlatform = btn.dataset.plat;
+          renderPlatformCommands();
+        });
+      });
+
+      const items = PLATFORM_COMMANDS[currentPlatform] || [];
+      platListEl.innerHTML = items.map((item, idx) => `
+        <div class="flex items-start justify-between gap-2 bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3 text-xs min-w-0">
+          <div class="min-w-0 space-y-1">
+            <code class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--code-foreground)]">${escapeHtml(item.cmd)}</code>
+            <p class="text-[var(--muted-foreground)]">${escapeHtml(item.desc)}</p>
+          </div>
+          <button data-plat-idx="${idx}" class="copy-plat shrink-0 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition">复制</button>
+        </div>
+      `).join("");
+      platListEl.querySelectorAll(".copy-plat").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = items[Number(btn.dataset.platIdx)];
+          copyText(item.cmd, btn);
+        });
+      });
+    }
+    renderPlatformCommands();
+  </script>
+</body>
+</html>

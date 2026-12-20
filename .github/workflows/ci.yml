@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shell syntax checks
+        run: |
+          for s in scripts/*.sh; do
+            bash -n "$s"
+            echo "OK syntax: $s"
+          done
+
+      - name: Smoke-test check-update.sh (--skip & quiet cache)
+        run: |
+          TMP_CACHE="$(mktemp -d)"
+          XDG_CACHE_HOME="$TMP_CACHE" bash scripts/check-update.sh --skip 9.9.9
+          test "$(cat "$TMP_CACHE/ship-flow-skipped-version")" = "9.9.9"
+          rm -rf "$TMP_CACHE"
+
+      - name: YAML frontmatter & workflow validation
+        run: |
+          ruby -ryaml -e '
+            ["SKILL.md", "assets/github/bug_report.md", "assets/github/feature_request.md", ".github/ISSUE_TEMPLATE/bug_report.md", ".github/ISSUE_TEMPLATE/feature_request.md"].each do |p|
+              parts = File.read(p).split("---", 3)
+              d = YAML.load(parts[1])
+              raise "Invalid frontmatter in #{p}" unless d.is_a?(Hash) && d["name"]
+            end
+            [".github/workflows/ci.yml", "assets/github/ci.template.yml"].each do |p|
+              d = YAML.load_file(p)
+              raise "Invalid workflow #{p}" unless d.is_a?(Hash) && d["jobs"]
+            end
+            puts "YAML_OK"
+          '
+
+      - name: SVG XML validation
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          svgs = sorted(pathlib.Path("docs/assets").glob("*.svg"))
+          assert len(svgs) >= 2, "Expected hero SVGs"
+          for svg in svgs:
+              ET.parse(svg)
+              print(f"OK SVG: {svg}")
+          PY
+
+      - name: Privacy & secret scan
+        run: bash scripts/privacy-scan.template.sh

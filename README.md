@@ -1,0 +1,172 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./docs/assets/hero-light.svg" />
+  <img src="./docs/assets/hero-dark.svg" alt="ship-flow — Universal Multi-Agent Development & Release Workflow Skill" width="100%" />
+</picture>
+
+<br />
+
+[![Version](https://img.shields.io/badge/release-v1.0.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
+[![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#quick-install)
+[![Zero Deps](https://img.shields.io/badge/external_deps-zero-57606A?style=flat-square)](#core-pillars)
+[![GitHub Stars](https://img.shields.io/github/stars/fabioLiang/ship-flow?style=social)](https://github.com/fabioLiang/ship-flow)
+
+**A self-contained, cross-platform AI development workflow skill that takes any project from zero (or halfway) to clean, verified, gallery-grade release.**
+
+[Quick Install](#quick-install) · [How It Works](#how-it-works) · [Core Pillars](#core-pillars) · [Dashboard & Commands](#dashboard-and-commands) · [Updates](#update-check-and-safe-pull) · [Recent Updates](#recent-updates) · **English** | [简体中文](./README.zh-CN.md)
+
+</div>
+
+---
+
+## Quick Install
+
+`ship-flow` ships as a **zero-dependency, self-contained Agent Skill** (`SKILL.md` + `references/` + `scripts/` + `assets/`).
+
+| Platform | Install Command / Path |
+| :--- | :--- |
+| **Antigravity** | Clone into workspace `.agents/skills/ship-flow` or import the folder via Skills / `save_skill` |
+| **Claude Code** | `git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow` *(or `.claude/skills/ship-flow` per project)* |
+| **Codex / Agent Skills CLIs** | `git clone https://github.com/fabioLiang/ship-flow.git ~/.codex/skills/ship-flow` *(adapt path to your CLI's skills directory)* |
+
+After installing, just say:
+- **New project (0→1)**: `Use ship-flow to build <your idea> from scratch` / `用 ship-flow 从零搭一个 <项目想法>`
+- **Existing / halfway repo**: `Use ship-flow to adopt this existing repo` / `用 ship-flow 接入这个现有项目`
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    Start["Cold Start\nguided vs concise"] --> Grill["1. Grill\nClarify boundaries\n(skip known answers)"]
+    Grill --> Reuse["Reuse-First Scan\nGitHub & registries\n(5-point anti-AI-slop)"]
+    Reuse --> Plan["2. Plan\nDecisions, mandates\n& Hard Gates"]
+    Plan --> Goal["3. Goal & Mode\ngate/Agile vs waterfall"]
+    Goal --> Waves["4. Parallel Waves\nContract freeze +\ndisjoint Mandates"]
+    Waves --> QA["5. Verify & QA\nRead-only gates +\nprivacy & browser QA"]
+    QA --> Ship["6. Ship\nPR / CI / Deploy\n& optional Tauri v2"]
+```
+
+### Adaptive Onboarding & Dual Modes (No Slash Commands Required)
+
+| Dimension | Option A (Default) | Option B |
+| :--- | :--- | :--- |
+| **Onboarding Style** | **`guided` (Newcomer)**: 4-step plain-language checklist + step-by-step prompts | **`concise` (Veteran)**: zero fluff, only asks real gaps, minimum tokens |
+| **Execution Mode** | **`gate` / Agile**: stops at a **Draft PR** after green CI so you approve every merge | **`waterfall`**: runs autonomously **only** when given keyword + explicit endpoint; auto-resets to `gate` |
+
+> **Hard Safety Guardrails** — Even in `waterfall` mode, `force-push`, history rewrites, deleting unmerged branches, GPL/AGPL/LGPL deps, credential rotation, paid/external auth, and global rule changes **always downgrade back to `gate`**.
+
+---
+
+## Core Pillars
+
+| Pillar | What It Enforces |
+| :--- | :--- |
+| **🧭 Built-in `Grill → Plan → Goal`** | Works identically on Antigravity, Claude Code, and Codex — zero reliance on platform-only slash commands. |
+| **♻️ Dual-Level Reuse & Anti-AI-Slop** | Scans GitHub and major package/release platforms before coding; maximizes vetted package & engine reuse while filtering out overnight zero-user AI-slop wrappers. |
+| **🧩 Control / Execution Separation** | Main session plans, routes, and verifies — workers execute inside strictly disjoint directory Mandates for zero write conflicts. |
+| **🩹 Brownfield 5-Step Adoption** | Drop `ship-flow` into a halfway project without rewriting business code: audit → safety-net gates → additive skeleton → first small PR → retire conflicting rules. |
+| **🔒 Privacy, README & Craft Pass** | Scans paths, `.env*`, tokens, emails, git authors, and media EXIF/GPS; pairs gallery-grade bilingual README baselines with an optional Visual Craft Pass. |
+| **🚀 Full Git Governance & Desktop** | `noreply` emails, Conventional Commits, `git revert` PR rollbacks, Beta → Stable releases, optional Tauri v2 packaging & weekly read-only Cron pulse. |
+
+---
+
+## Dashboard and Commands
+
+`assets/dashboard.template.html` renders a **dual-view, theme-aware interactive snapshot dashboard** updated automatically at key transitions (and whenever you say `看看板` / `show dashboard`):
+
+1. **`📊 运行总览` (Overview)** — workflow stage stepper (`Grill → Plan → Goal → Build → QA → Release`), dynamic `activeNode` topology, `running / done / total` subagent counters, refresh trigger reason, Hard Gate status cards, filterable Mandate roster, and milestone progress bar.
+2. **`⌘ 指令速查` (Command Center)** — displays **all `ship-flow` native commands** up front with `Recommended` tags and one-click copy buttons; tucks **optional platform-native commands** (`Antigravity`, `Claude Code`, `Codex`) inside a **default-collapsed** section underneath so the interface stays uncluttered.
+
+*(Honest note: the dashboard is a single-file milestone snapshot overwritten at key transitions; use your host tool's native task/subagent view for second-by-second live state.)*
+
+---
+
+## Update Check and Safe Pull
+
+`scripts/check-update.sh` checks `fabioLiang/ship-flow` GitHub Releases **at most once every 7 days**, stays silent offline, and **never overwrites files without your approval**:
+
+```bash
+bash <skill_dir>/scripts/check-update.sh           # Quiet 7-day check (respects skipped versions)
+bash <skill_dir>/scripts/check-update.sh --force   # Check right now
+bash <skill_dir>/scripts/check-update.sh --skip 1.1.0  # Ignore a specific release
+bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # Pull, verify SKILL.md, backup & swap (rollback on failure)
+```
+
+Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_REPO=<owner>/<repo>` to point at your own fork.
+
+---
+
+## Recent Updates
+
+### v1.0.0 (Latest)
+- **Release Date**: `2026-12-20`
+- **What's New**:
+  - **Initial Public Release**: standalone 19-file cross-platform skill (`SKILL.md`, `CHANGELOG.md`, 6 on-demand `references/`, 4 `scripts/`, 7 `assets/`).
+  - **Adaptive Onboarding & Built-in `Grill → Plan → Goal`**: supports both `guided` (newcomer) and `concise` (veteran) entry with zero slash-command dependency.
+  - **Dual-Level Reuse-First & 5-Point Anti-AI-Slop Gate**: maximizes vetted reuse across GitHub and mainstream registries/release platforms.
+  - **Brownfield Adoption, Dual Modes & Full Git Governance**: 5-step halfway-repo adoption, persisted `gate`/`waterfall` state machine, `.env*` + optional EXIF privacy scan, Tauri v2 & Cron pulse modules.
+  - **Dual-View Dashboard & 4-Mode Safe Updater**: interactive Overview + Command Center (with collapsed Antigravity / Claude Code / Codex hints) and `check-update.sh` (`check`, `--force`, `--skip`, `--apply`).
+
+---
+
+<details>
+<summary><strong>📦 Technical Appendix — Complete Package Structure (19 Skill Files + Repo Files)</strong></summary>
+
+<br />
+
+```text
+ship-flow/
+├── SKILL.md                              # Master router, core ironclad rules, dual modes & built-in Grill→Plan→Goal
+├── CHANGELOG.md                          # Semantic version release notes
+├── references/                           # On-demand modular playbooks (token-efficient)
+│   ├── reuse-and-screening.md            # Dual-level reuse scan & 5-point anti-AI-slop gate
+│   ├── adopt-existing.md                 # 5-step non-destructive brownfield adoption
+│   ├── agent-roles.md                    # Control/Execution separation, mandates, waves & pitfalls
+│   ├── ticket-and-gates.md               # 0→1 vertical slice, Recoverable State, Hard Gates & QA
+│   ├── readme-and-privacy.md             # Privacy/EXIF/license audit, README spec & Visual Craft Pass
+│   └── release-and-pulse.md              # Git/GitHub governance, Tauri v2 desktop & weekly Cron pulse
+├── scripts/
+│   ├── check-update.sh                   # 7-day quiet update check, --force, --skip & safe --apply
+│   ├── verify-gates.template.sh          # Multi-stack Hard Gates template (Node/Python/Rust/Go)
+│   ├── privacy-scan.template.sh          # Paths, .env*, secrets, emails, git authors & optional EXIF scan
+│   └── gh-pulse.template.sh              # Read-only GitHub + competitor pulse template
+├── assets/
+│   ├── AGENTS.template.md                # Ready-to-copy concise AGENTS.md template
+│   ├── tickets.template.md               # Recoverable Project State (with Execution Mode) + tickets
+│   ├── dashboard.template.html           # Dual-view interactive snapshot dashboard & Command Center
+│   └── github/                           # Stack-agnostic ci.template.yml, PR & Issue templates
+├── docs/assets/hero-{dark,light}.svg     # Dual-theme repository hero banners
+├── .github/workflows/ci.yml              # Self-validation CI (bash, YAML, SVG XML, privacy scan)
+├── README.md & README.zh-CN.md           # Mirrored bilingual documentation
+└── LICENSE                               # MIT License
+```
+
+</details>
+
+---
+
+## Acknowledgments
+
+Conceptual inspiration for brainstorming, spec-driven planning, and engineering review checklists is gratefully credited to these open-source **MIT** projects: [obra/superpowers](https://github.com/obra/superpowers), [github/spec-kit](https://github.com/github/spec-kit), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), and [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec). `ship-flow` is independently authored from scratch with zero copied code.
+
+## License
+
+[MIT](./LICENSE) © 2026 fabioLiang
+
+---
+
+<div align="center">
+
+### Support `ship-flow` ⭐
+
+If **ship-flow** helps you ship cleaner projects with fewer AI headaches, please give it a **⭐ Star** on GitHub!
+
+[![GitHub Stars](https://img.shields.io/github/stars/fabioLiang/ship-flow?style=social)](https://github.com/fabioLiang/ship-flow)
+
+</div>

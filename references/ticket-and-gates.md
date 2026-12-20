@@ -1,0 +1,94 @@
+# 可恢复工单看板、Hard Gates 与独立 QA 规范
+
+## 1. 仓库根目录 `AGENTS.md` 精简骨架
+
+直接拷贝 `assets/AGENTS.template.md` 初始化，控制篇幅、深层细节下沉至 `docs/`：
+
+1. **项目定位与运行时流水线**（1 张简图）
+2. **目录结构与依赖边界**（核心逻辑包与 UI/平台层严格解耦）
+3. **关键技术不变量**（向后兼容 schema 版本、子路径资源安全 `import.meta.env.BASE_URL`、重型依赖动态 `import()` 懒加载）
+4. **双层 Reuse-First、反 AI-Slop 与协议/隐私红线**
+5. **多 Agent 角色表、双模式与 Mandate 边界**
+6. **Hard Gates 验证命令**（指向 `bash scripts/verify-gates.sh`）
+
+---
+
+## 1.5 从零启动阶段演进纪律（0→1 Vertical-Slice Discipline）
+
+从零构建新项目时，按以下 3 条纪律避免一上来堆砌半成品 UI 导致返工：
+
+1. **先跑通最小可运行闭环（Showcase Harness / Vertical Slice）**：先完成框架无关的核心内核 + 单元测试，并用最小演示入口在真实运行环境验证主流程耗时与正确性，再全面铺开复杂界面。
+2. **设计 Token 锁先于主 UI**：在写业务组件前先锁定 `DESIGN_SYSTEM.md` 与隔离样式变量文件（如 `theme.css`，涵盖深/浅双主题与排版节奏），避免风格散落或出现廉价 AI 模板感。
+3. **静态与矢量资源真实性检查**：
+   - 矢量徽标/图标禁止偷懒使用占位 `<text>`（必须为真实路径、显式 `xmlns`、整数 `width`/`height` 与匹配 `viewBox`）；
+   - 从第一版就验证**子路径部署**（如 `/<repo>/`）、本地持久化刷新不丢与离线/PWA 基础可用性。
+
+---
+
+## 2. 可恢复项目现场表（写在 `docs/tickets/<phase>.md` 顶部）
+
+脱离聊天即可跨会话、跨工具接手项目的核心机制。**每个里程碑结束、模式切换、重大变更或交接前必须刷新**：
+
+```markdown
+## Recoverable Project State（可恢复项目现场表）
+
+> 接手本项目的任何 Coordinator 或 Worker 在行动前，必须核对 `git branch --show-current`、
+> `git rev-parse --short HEAD`、`git status --short` 及 `bash scripts/verify-gates.sh`。
+
+| Field | Current Verified State |
+| :--- | :--- |
+| **Project / Release Line** | `<owner>/<repo>` · `<version / milestone>` |
+| **Execution Mode** | `gate` *(默认 / Agile；显式授权时为 `waterfall (until: <target>, auto-reset: gate)`)* |
+| **Base Commit (`main`)** | `<short-sha>` *(PR #<N> merged)* |
+| **Active Branch / Phase** | `<branch>` · `<current status>` |
+| **Coverage Snapshot** | `<tests count>`, `<bundle size>`, `<i18n keys>`, `<assets count>` |
+| **Hard Gate Status** | `<X/X PASS>` · QA: `<status>` · Privacy: `<status>` |
+| **Safety Boundaries** | Control/Execution separation; Reuse-First (MIT/Apache-2.0/BSD/CC0); PR gate |
+| **Next Step** | `<明确的第一步确定动作>` |
+```
+
+### 工单表格格式（Milestone Ticket Table）
+
+```markdown
+## Milestone N (MN): <Theme>
+
+| Ticket | Title | Owner | Mandate Scope | Hard Gate | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| TN.1 | <可验证的小目标> | `<worker-role>` | `<独占目录>` | `<具体测试/断言/命令>` | Pending / In Progress / Done |
+```
+
+---
+
+## 3. Hard Gates 设计原则（统一收口 `scripts/verify-gates.sh`）
+
+用 `scripts/verify-gates.template.sh` 定制为项目统一入口，确保本地、Verifier 与 CI 跑同一套门槛：
+
+1. **静态类型 / 编译检查**：`typecheck` / `tsc --noEmit` / `cargo check` / `go vet` / `ruff`
+2. **核心单元与契约测试**：核心算法、解析器、编解码与向后兼容测试
+3. **生产构建与体积告警**：零报错，检查主 JS chunk（建议 `< 500 kB`，可选重功能动态 `import()` 懒加载）
+4. **子路径构建验证**（部署至子路径时必开）：`VITE_BASE_PATH=/<repo>/` 构建
+5. **依赖锁文件一致性**：`pnpm install --frozen-lockfile` / `cargo check --locked` / 对应生态锁定命令
+6. **原生多端测试**（桌面端按需）：如 `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml`
+
+> 每发现一类线上回归，尽量沉淀为自动化断言或 Gate，而不是仅写口头提醒。
+
+---
+
+## 4. 独立实机 QA 清单（UI / Web 项目必做）
+
+`verifier-worker` 跑完命令行门禁后，由 `browser` 子代理打开本地预览（测完**务必关闭**后台 preview daemon）：
+
+1. **基础健康**：HTTP 200，**0 JS/page errors**，**0 控制台错误与关键警告**（如 passive listener `preventDefault` 警告）。
+2. **双主题与双端布局**：
+   - 桌面端 `1440×900`（深色 & 浅色主题）
+   - 移动端 `390×844`（确认 `scrollWidth <= clientWidth`，**0px 横向溢出**，触控栏可用）
+3. **关键交互链路实测**：创建/编辑/拖拽/撤销重做/导出下载，核验生成物字节数与结构完整。
+4. **双语与边界值**：i18n 键 1:1 对齐（无缺失/重复/空串）；空数据、超长文本与子路径资源加载无 404。
+5. **纯 Web 兼容性（若有桌面壳）**：桌面专属入口在纯浏览器模式下严格隐藏，运行时桥接零报错。
+
+---
+
+## 5. 失败止损准则
+
+- 同一根因连续修复尝试 **2 次仍未通过**，或发现架构前提不成立时，**立即停止无效重试**。
+- 在 `waterfall` 模式下也**强制复位为 `gate`**：如实记录复现命令、真实报错、已排查假设与可选方案，交由用户拍板。
