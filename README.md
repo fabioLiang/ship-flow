@@ -11,31 +11,51 @@
 [![Version](https://img.shields.io/badge/release-v1.0.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
-[![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#quick-install)
+[![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#quick-install-and-deployment)
 [![Zero Deps](https://img.shields.io/badge/external_deps-zero-57606A?style=flat-square)](#core-pillars)
 [![GitHub Stars](https://img.shields.io/github/stars/fabioLiang/ship-flow?style=social)](https://github.com/fabioLiang/ship-flow)
 
 **A self-contained, cross-platform AI development workflow skill that takes any project from zero (or halfway) to clean, verified, gallery-grade release.**
 
-[Quick Install](#quick-install) · [How It Works](#how-it-works) · [Core Pillars](#core-pillars) · [Dashboard & Commands](#dashboard-and-commands) · [Updates](#update-check-and-safe-pull) · [Recent Updates](#recent-updates) · **English** | [简体中文](./README.zh-CN.md)
+[Quick Install & Deploy](#quick-install-and-deployment) · [How It Works](#how-it-works) · [Core Pillars](#core-pillars) · [Dashboard & Commands](#dashboard-and-commands) · [Updates](#update-check-and-safe-pull) · [Recent Updates](#recent-updates) · **English** | [简体中文](./README.zh-CN.md)
 
 </div>
 
 ---
 
-## Quick Install
+## Quick Install and Deployment
 
 `ship-flow` ships as a **zero-dependency, self-contained Agent Skill** (`SKILL.md` + `references/` + `scripts/` + `assets/`).
 
-| Platform | Install Command / Path |
-| :--- | :--- |
-| **Antigravity** | Clone into workspace `.agents/skills/ship-flow` or import the folder via Skills / `save_skill` |
-| **Claude Code** | `git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow` *(or `.claude/skills/ship-flow` per project)* |
-| **Codex / Agent Skills CLIs** | `git clone https://github.com/fabioLiang/ship-flow.git ~/.codex/skills/ship-flow` *(adapt path to your CLI's skills directory)* |
+### 1. Global Install (Recommended — install once for every new & existing project)
 
-After installing, just say:
-- **New project (0→1)**: `Use ship-flow to build <your idea> from scratch` / `用 ship-flow 从零搭一个 <项目想法>`
-- **Existing / halfway repo**: `Use ship-flow to adopt this existing repo` / `用 ship-flow 接入这个现有项目`
+```bash
+# Antigravity (local config; Cloud/App users can also import via Skills / save_skill once)
+git clone https://github.com/fabioLiang/ship-flow.git ~/.gemini/config/skills/ship-flow
+
+# Claude Code
+git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow
+
+# Codex / Agent Skills CLI (adjust path if your CLI uses another global skills dir)
+git clone https://github.com/fabioLiang/ship-flow.git ~/.codex/skills/ship-flow
+```
+
+### 2. Deploy into a Specific Project (New Repo or Halfway / Existing Repo)
+
+Run from the **target project root** (strips nested `.git` so it never conflicts with your repository):
+
+```bash
+# Antigravity / Codex (.agents/skills/)
+mkdir -p .agents/skills && git clone --depth 1 https://github.com/fabioLiang/ship-flow.git .agents/skills/ship-flow && rm -rf .agents/skills/ship-flow/.git
+
+# Claude Code (.claude/skills/)
+mkdir -p .claude/skills && git clone --depth 1 https://github.com/fabioLiang/ship-flow.git .claude/skills/ship-flow && rm -rf .claude/skills/ship-flow/.git
+```
+
+### 3. Activate in Chat (0→1 vs. Halfway Project)
+
+- **Brand-new project (0→1)**: `Use ship-flow to build <your idea> from scratch`
+- **Halfway / existing project**: `Use ship-flow to adopt this existing repo` *(runs the non-destructive 5-step brownfield onboarding in `references/adopt-existing.md` without rewriting business code)*
 
 ---
 
@@ -60,6 +80,13 @@ flowchart LR
 | **Execution Mode** | **`gate` / Agile**: stops at a **Draft PR** after green CI so you approve every merge | **`waterfall`**: runs autonomously **only** when given keyword + explicit endpoint; auto-resets to `gate` |
 
 > **Hard Safety Guardrails** — Even in `waterfall` mode, `force-push`, history rewrites, deleting unmerged branches, GPL/AGPL/LGPL deps, credential rotation, paid/external auth, and global rule changes **always downgrade back to `gate`**.
+
+### Super-Agent Architecture (Control / Execution Separation)
+
+`ship-flow` directly encodes a two-plane multi-agent architecture (full playbook in [`references/agent-roles.md`](./references/agent-roles.md)):
+
+- **Control Plane (`Coordinator` — main session)**: sole user entry point; handles `Grill → Plan → Goal`, Message Router (consult / status / scope change / new task), contract freeze, wave dispatch, and dashboard updates — **never** directly edits business code/docs or runs heavy builds.
+- **Execution Plane (Disjoint-Mandate Subagents)**: parallel specialized workers with non-overlapping directory scopes (`quick-worker`, `docs-worker`, `tooling-worker`, `core-worker`, `assets-data-worker`, `pipeline-worker`, `ui-worker`, `desktop-worker`, read-only `verifier-worker`, `browser`, `release-pr-worker`), with graceful sequential fallback when a host CLI lacks subagents.
 
 ---
 

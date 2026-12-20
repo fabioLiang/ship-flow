@@ -11,31 +11,51 @@
 [![Version](https://img.shields.io/badge/release-v1.0.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
-[![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#快速安装)
+[![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#快速安装与项目部署)
 [![Zero Deps](https://img.shields.io/badge/external_deps-zero-57606A?style=flat-square)](#核心支柱)
 [![GitHub Stars](https://img.shields.io/github/stars/fabioLiang/ship-flow?style=social)](https://github.com/fabioLiang/ship-flow)
 
 **独立自包含、跨平台通用的 AI 开发工作流 Skill——无论从零新建还是半途接入，都能稳健推进至可验证、画廊级的开源交付。**
 
-[快速安装](#快速安装) · [工作流转](#工作流转) · [核心支柱](#核心支柱) · [看板与指令中心](#看板与指令中心) · [更新与拉取](#更新检查与安全拉取) · [最近更新](#最近更新) · [English](./README.md) | **简体中文**
+[快速安装与部署](#快速安装与项目部署) · [工作流转](#工作流转) · [核心支柱](#核心支柱) · [看板与指令中心](#看板与指令中心) · [更新与拉取](#更新检查与安全拉取) · [最近更新](#最近更新) · [English](./README.md) | **简体中文**
 
 </div>
 
 ---
 
-## 快速安装
+## 快速安装与项目部署
 
 `ship-flow` 是**零外部依赖、开箱即用的独立 Agent Skill**（`SKILL.md` + `references/` + `scripts/` + `assets/`）。
 
-| 平台 | 安装方式 / 目标目录 |
-| :--- | :--- |
-| **Antigravity** | 克隆至工作区 `.agents/skills/ship-flow`，或通过 Skills / `save_skill` 导入该目录 |
-| **Claude Code** | `git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow` *（或项目内 `.claude/skills/ship-flow`）* |
-| **Codex / 其他兼容 CLI** | `git clone https://github.com/fabioLiang/ship-flow.git ~/.codex/skills/ship-flow` *（按各 CLI 约定的 skills 目录调整）* |
+### 1. 全局安装（推荐：装一次，所有新项目与半途项目直接通用）
 
-装好后直接用大白话开聊即可：
+```bash
+# Antigravity（本地目录版；云端/App 用户在 Skills 里导入一次即可全局通用）
+git clone https://github.com/fabioLiang/ship-flow.git ~/.gemini/config/skills/ship-flow
+
+# Claude Code
+git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow
+
+# Codex / 其他 Agent Skills CLI（按各 CLI 全局 skills 目录调整）
+git clone https://github.com/fabioLiang/ship-flow.git ~/.codex/skills/ship-flow
+```
+
+### 2. 部署到单个项目（新项目或做了一半的现有仓库）
+
+在**目标项目根目录**执行（自动移除嵌套 `.git`，不与主仓库冲突）：
+
+```bash
+# Antigravity / Codex (.agents/skills/)
+mkdir -p .agents/skills && git clone --depth 1 https://github.com/fabioLiang/ship-flow.git .agents/skills/ship-flow && rm -rf .agents/skills/ship-flow/.git
+
+# Claude Code (.claude/skills/)
+mkdir -p .claude/skills && git clone --depth 1 https://github.com/fabioLiang/ship-flow.git .claude/skills/ship-flow && rm -rf .claude/skills/ship-flow/.git
+```
+
+### 3. 对话内激活（从零新建 vs 半途接入）
+
 - **从零新建（0→1）**：`用 ship-flow 从零搭一个 <项目想法>`
-- **半途 / 存量接入**：`用 ship-flow 接入这个现有项目`
+- **半途 / 存量接入**：`用 ship-flow 接入这个现有项目` *（触发 `references/adopt-existing.md` 的 5 步无损接入，绝不推翻现有业务代码）*
 
 ---
 
@@ -60,6 +80,13 @@ flowchart LR
 | **执行模式** | **`gate` / Agile（敏捷拍板）**：过 CI 后停在 **Draft PR** 等你点头再合并 | **`waterfall`（全自动瀑布）**：仅在**关键词 + 明确终点**时启用，到达终点自动复位 `gate` |
 
 > **高危红线兜底** — 即使在 `waterfall` 模式下，遇到 `force-push`、改写历史、删除未合并分支、GPL/AGPL/LGPL 依赖、密钥轮换、付费/外部授权或改全局规则时，**一律强制降级回 `gate` 并停下等你确认**。
+
+### Super-Agent 双层架构（Control / Execution 严格分离）
+
+`ship-flow` 完整内置双层多 Agent 协作架构（完整手册见 [`references/agent-roles.md`](./references/agent-roles.md)）：
+
+- **Control Plane（`Coordinator` 主会话决策层）**：唯一用户入口；负责 `Grill → Plan → Goal`、四类消息分流（咨询 / 查进度 / 改需求 / 新任务）、契约冻结、波次派单与看板刷新——**绝不**直接改业务源码/文档或跑重型构建。
+- **Execution Plane（互斥 Mandate 专职子代理层）**：目录交集为空的并行 Workers（`quick-worker`、`docs-worker`、`tooling-worker`、`core-worker`、`assets-data-worker`、`pipeline-worker`、`ui-worker`、`desktop-worker`、只读 `verifier-worker`、`browser`、`release-pr-worker`）；不支持并行 Subagent 的平台自动优雅降级为顺序波次执行。
 
 ---
 
