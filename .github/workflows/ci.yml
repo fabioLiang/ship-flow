@@ -54,4 +54,16 @@ jobs:
           PY
 
       - name: Privacy & secret scan
-        run: bash scripts/privacy-scan.template.sh
+        run: |
+          set -euo pipefail
+          ENV_FILES="$(git ls-files '*.env*' '.env*' | grep -vE '\.(example|template)$' || true)"
+          if [[ -n "$ENV_FILES" ]]; then
+            echo "FAIL: Tracked .env files found:" && printf '%s\n' "$ENV_FILES" && exit 1
+          fi
+          if git grep -nIE '(/home/[A-Za-z0-9._-]+|/Users/[A-Za-z0-9._-]+|C:\\Users\\[A-Za-z0-9._-]+|devbox://[A-Za-z0-9]|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]+PRIVATE KEY-----)' -- . ':!scripts/privacy-scan.template.sh'; then
+            echo "FAIL: Real path or secret detected!" && exit 1
+          fi
+          if git grep -nIE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' -- . ':!scripts/privacy-scan.template.sh' | grep -v 'users\.noreply\.github\.com' | grep -v '128x128@2x\.png'; then
+            echo "FAIL: Unexpected email address detected!" && exit 1
+          fi
+          echo "PRIVACY_OK"
