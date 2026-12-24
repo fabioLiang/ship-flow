@@ -75,7 +75,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
 2. **最大化高质开源复用 & 反 AI-Slop**：立项与新功能前必扫 GitHub 及主流开源/软件发布平台，**能复用成熟经验证方案绝不手搓**（覆盖包级 + 成熟引擎/项目级复用，严格限定 **MIT / Apache-2.0 / BSD / CC0 / ISC**，拒用一夜 AI 拼装库）。
 3. **契约先冻结、并行必互斥**：共享工作区并行写入前，先冻结共享接口/类型契约并同步依赖锁文件，再为同波次 Worker 分配**交集为空的目录 Mandate**。
 4. **仓库真相源可恢复**：长任务状态落在 `AGENTS.md` + `docs/tickets/<phase>.md` 顶部「可恢复项目现场表」。恢复时先核对 `git branch`、`HEAD`、`git status` 与门禁结果。
-5. **独立只读复核 + Hard Gates**：里程碑收口前必由只读 `verifier-worker` 跑通 `scripts/verify-gates.sh`、`scripts/privacy-scan.sh` 与独立实机 QA（UI 项目含桌面 + 移动零报错/零横向溢出）。
+5. **独立只读复核 + Hard Gates**：里程碑收口前必由只读 `verifier-worker` 跑通 `scripts/verify-gates.sh`、`scripts/privacy-scan.sh` 与独立实机 QA（UI 项目含桌面 + 移动零报错/零横向溢出）。代码审查见 [code-review.md](./references/code-review.md)（仅 `verifier-worker` 执行，禁止主会话审查）。
 6. **隐私与 Git/GitHub 安全**：零个人姓名、零本机路径、零个人时区/住址、零真实邮箱（使用 GitHub `users.noreply.github.com`）、零密钥、零 `.env` 入库、零未脱敏样张 EXIF/GPS。任何变更走特性分支 + PR，**未经授权绝不直推 `main`**。
 
 ---
@@ -89,7 +89,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
 | :--- | :--- | :--- |
 | **P0 · 立项、竞品扫描、定画风与骨架** | 竞品与复用决策表、2–3 套画风方向拍板 + `DESIGN_SYSTEM.md`（UI 项目）、`AGENTS.md`、`docs/tickets/` 现场表、门禁/隐私脚本、GitHub CI/PR/Issue 模板 | [reuse-and-screening.md](./references/reuse-and-screening.md) · [readme-and-privacy.md](./references/readme-and-privacy.md) *(§2 美术定调)* · [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) · [AGENTS.template.md](./assets/AGENTS.template.md) · [tickets.template.md](./assets/tickets.template.md) · [verify-gates.template.sh](./scripts/verify-gates.template.sh) · [assets/github/](./assets/github/ci.template.yml) |
 | **P1 · 垂直切片、契约冻结与多波次并行** | 先跑通最小核心验证（Vertical Slice）再铺主 UI（先锁 Token）；冻结共享类型 + 锁文件 → 互斥 Mandate 分波次并行 | [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) *(§1.5)* |
-| **P2 · 门禁、实机 QA 与止损** | 只读 `verifier-worker` 跑全套 Hard Gates、包体积检查、矢量/静态资源真实性、桌面 + 移动实机 QA、i18n 对齐、2 次失败止损 | [ticket-and-gates.md](./references/ticket-and-gates.md) |
+| **P2 · 门禁、实机 QA 与止损** | 只读 `verifier-worker` 跑全套 Hard Gates、代码审查（仅 verifier-worker，禁主会话）、包体积检查、矢量/静态资源真实性、桌面 + 移动实机 QA、i18n 对齐、2 次失败止损 | [ticket-and-gates.md](./references/ticket-and-gates.md) · [code-review.md](./references/code-review.md) |
 | **P3 · 隐私审计、README 与审美精修** | 全库路径/时区/邮箱/密钥/`.env`/EXIF 扫描脱敏；画廊级双语 README 基线；按需开启 **Visual Craft Pass（审美精修轮）** | [readme-and-privacy.md](./references/readme-and-privacy.md) · [privacy-scan.template.sh](./scripts/privacy-scan.template.sh) |
 | **P4 · Git 治理、部署与桌面发布** | `noreply` / Conventional Commits / `git revert` 回滚、PR/CI/部署闭环、Beta→正式版晋级；**桌面端按需启用** Tauri v2 壳 + 跨平台 Actions 发布 | [release-and-pulse.md](./references/release-and-pulse.md) |
 | **P5 · 持续巡检（按需）** | 上线后按需开启每周 Cron 只读巡检（Issues / PR / CI + 竞品动态），结果只出周报，改动一律走 Draft PR | [release-and-pulse.md](./references/release-and-pulse.md) · [gh-pulse.template.sh](./scripts/gh-pulse.template.sh) |
@@ -114,4 +114,4 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
   - 并行 Subagent 不可用 → 主会话按 P1 波次顺序执行并保持契约先冻结；
   - HTML 看板不可用 → 输出精炼 Mermaid + Markdown 阶段与编队状态表；
   - 原生 Cron 不可用 → 改为手动运行 `scripts/gh-pulse.sh` 或配置 GitHub Actions `schedule`。
-- **理念致谢（独立编写，零复制粘贴）**：需求对齐、规范驱动与工程检查清单方面参考并致谢以下成熟 MIT 开源项目：`obra/superpowers`、`github/spec-kit`、`addyosmani/agent-skills`、`Fission-AI/OpenSpec`。
+- **理念致谢与第三方声明**：核心工作流独立编写；需求对齐、规范驱动与工程检查清单方面参考并致谢以下成熟 MIT 开源项目：`obra/superpowers`、`github/spec-kit`、`addyosmani/agent-skills`、`Fission-AI/OpenSpec`。三份工程清单（`references/code-review.md`、`references/debug.md`、`references/testing-strategy.md`）基于 `anthropics/knowledge-work-plugins` 的 `engineering` 插件（`v1.2.1`，Apache-2.0，原作者 Anthropic）按 `ship-flow` 结构改写，非逐字照搬且不构成官方背书（之所以单列声明，是为清晰区分 MIT 核心与 Apache-2.0 衍生清单的许可边界，详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [LICENSES/Apache-2.0.txt](./LICENSES/Apache-2.0.txt)）。

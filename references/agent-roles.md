@@ -8,7 +8,7 @@ flowchart TB
     Coord["Coordinator 主会话 (Control Plane)\n永不直接改业务源码、文档或跑重构建"]
     Truth["Repo Truth 仓库真相源\nAGENTS.md + docs/tickets/ + scripts/"]
     Workers["专职 Workers (Execution Plane)\n严格互斥目录 Mandate 并行"]
-    Verifier["verifier-worker / browser (只读复核)\nHard Gates + 隐私扫描 + 实机 QA"]
+    Verifier["verifier-worker / browser (只读复核)\nHard Gates + 隐私扫描 + 代码审查 + 实机 QA"]
     GitHub["GitHub 反馈闭环\nPR / CI / 部署 / 只读 Pulse"]
 
     User <-->|"自然语言目标 / 决策 / 简报"| Coord
@@ -39,7 +39,7 @@ flowchart TB
 | **`pipeline-worker`** | 后台线程/存储/平台桥接（如 `apps/web/src/{workers,services}/`） | Worker、本地持久化、导入导出适配器、懒加载动态模块、桌面桥接 | 修改 UI 组件、样式或文案 |
 | **`ui-worker`** | 界面层（如 `apps/web/src/{components,styles,store,i18n}/`、`App.tsx`） | 交互界面、Design Token 样式、响应式布局、双语 i18n 1:1 对齐 | 把重计算塞进主线程、绕过 Token 硬编码颜色 |
 | **`desktop-worker`** *(按需)* | `apps/desktop/**`、`.github/workflows/desktop-release.yml` | Tauri v2 / Rust 原生壳（零 UI 重复复用 Web `dist/`）、系统集成与单测 | 复制一份前端代码维护 |
-| **`verifier-worker`** | **严格只读** | 跑 `scripts/verify-gates.sh`、包体积检查、`scripts/privacy-scan.sh`、链接/i18n 校验 | 修改任何仓库文件 |
+| **`verifier-worker`** | **严格只读** | 跑 `scripts/verify-gates.sh`、包体积检查、`scripts/privacy-scan.sh`、按 [`code-review.md`](./code-review.md) 审查本次 diff、链接/i18n 校验 | 修改任何仓库文件 |
 | **`browser`** *(UI 项目)* | 临时本地预览页（只读交互） | 桌面 + 移动实机 QA、0 报错/0 溢出验证、采集 README 真实截图与样张 | 结束后遗留后台 preview 进程 |
 | **`git-pr-worker` / `release-pr-worker`** | Git 分支、PR、CI 观察、Tag | 分支切换、提交、`gh auth status` → push → PR → 盯 CI → 授权合并 → Pages/Tag 验证 | 串联 `gh ... && git ...`；未授权直推 `main` |
 
@@ -53,7 +53,7 @@ flowchart TB
 2. **Wave 1（契约与依赖冻结）**：`assets-data-worker` 冻结纯增量向后兼容类型契约并过 `typecheck`；`tooling-worker` 并行安装筛选合格的依赖并同步 lockfile。
 3. **Wave 2（核心实现）**：`core-worker` 实现内核与单测；若有多个互不依赖子包可并行。
 4. **Wave 3（管线 + UI + 文档并行）**：`pipeline-worker` ∥ `ui-worker` ∥ `docs-worker`（预先约定精确文件路径与导出签名，避免互相改对方文件）。
-5. **Wave 4（独立验收 + 止损修补）**：`verifier-worker` + `browser` QA → 发现缺陷只退回对应 Mandate Worker 精准修复 → 复验全绿。
+5. **Wave 4（独立验收 + 止损修补）**：`verifier-worker` 先跑 Hard Gates 与隐私扫描，再按 [`code-review.md`](./code-review.md) 逐行审查 `git diff main...HEAD`（UI 项目并配合 `browser` QA）→ 有阻断缺陷只退回对应 Mandate Worker 精准修复 → 修完重跑门禁与审查至全绿（为什么：门禁验构建与测试，代码审查兜住安全、并发、边界与吞异常；且严禁主会话自己审代码，避免大 diff 挤占决策上下文并守住铁律 1）。
 6. **Wave 5（发布）**：`release-pr-worker` 提交 PR → 过 CI → 按 `gate`/`waterfall` 处理合并与部署验证。
 
 ---

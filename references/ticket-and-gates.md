@@ -74,6 +74,17 @@
 
 ---
 
+## 3.5 代码审查（Wave 4：先门禁，再审查）
+
+- **与 Hard Gates 的关系（互补，不替代）**：Hard Gates 只能证明“能编译、测试能过”，证明不了“代码是对的”——安全漏洞、并发竞态、漏掉的边界条件、吞掉的异常与弱测试都可能全绿入主干。因此代码审查是 Hard Gates 之后的第二道语义防线。
+- **执行顺序与权限**：每个里程碑收口前、开 Draft PR 之前（`waterfall` 模式下每个阶段亦同），由严格只读的 `verifier-worker` 在 Hard Gates 与隐私扫描跑完后，按 [`code-review.md`](./code-review.md) 逐行审查 `git diff main...HEAD`。
+  - 只要存在 **≥ 1 条「阻断」级问题**，即判 Wave 4 门禁未过，只退回对应 Mandate 的 Worker 修复（不越界代改）；
+  - 修复后必须**重跑 Hard Gates 和代码审查**，防修补引入新回归（同一根因连修 2 次仍未通过则走下方 §5 止损）；
+  - `verifier-worker` 全程严格只读，只出报告，不改任何文件。
+- **为何严禁主会话（Coordinator）自己审代码**：即使用户说“帮我 review”，主会话也必须派 `verifier-worker` 执行。原因有二：其一，审查需通读大量 diff 与调用上下文，会挤占主会话用于规划与决策的上下文；其二，守住铁律 1（Control / Execution 严格分离）。在不支持独立子代理的平台上顺序扮演时，须在输出开头标明 `[角色：verifier-worker · 代码审查]` 并保持只读。
+
+---
+
 ## 4. 独立实机 QA 清单（UI / Web 项目必做）
 
 `verifier-worker` 跑完命令行门禁后，由 `browser` 子代理打开本地预览（测完**务必关闭**后台 preview daemon）：
