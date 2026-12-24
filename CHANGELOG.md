@@ -2,6 +2,16 @@
 
 All notable changes to `ship-flow` are documented in this file following Semantic Versioning.
 
+## [1.1.2] — 2026-12-24
+
+### Fixed
+- **Cross-Platform Python 3 Detection, `grep`/`sed` JSON Fallback & Explicit `--force` Errors** (`scripts/check-update.sh`, `.github/workflows/ci.yml`):
+  - **Root Cause (Why)**: On Windows 11 Git Bash and minimal shells without `jq` or `python3` — where Python 3 is installed as `python` or `py -3`, or `python3` is a non-functional Microsoft Store App Execution Alias stub — `scripts/check-update.sh` previously exited silently on default and `--force` checks, aborted `--apply` with `failed to parse latest release JSON`, and skipped two-layer diff analysis.
+  - **Unified Python 3 Detection**: Added `detect_python3()` probing `python3` → `python` → `py -3` with a live Python 3 check (`sys.version_info[0] == 3`), routing JSON parsing, `OLD_VERSION` extraction, and two-layer diff/guardrail analysis through the detected interpreter with UTF-8 env settings and positional `sys.argv` path arguments (MSYS2 Git Bash safe).
+  - **Zero-Dependency JSON Fallback**: Added a pure `grep`/`sed` fallback extracting `tag_name` and release `html_url` when neither `jq` nor Python 3 is available so `--force` and online `--apply` keep working.
+  - **Explicit `--force` Failure Reporting**: `--force` now prints an explicit check-failure error and reason (non-zero exit) when JSON parsing still fails or yields an empty tag, while default 7-day background checks remain silent.
+  - **CI Regression Tests**: Added tests covering `python`-only (with a failing `python3` stub), `py -3`, no-`jq`/no-Python fallback, and parse-error reporting.
+
 ## [1.1.1] — 2026-12-24
 
 ### Fixed

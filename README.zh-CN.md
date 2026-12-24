@@ -8,7 +8,7 @@
 
 <br />
 
-[![Version](https://img.shields.io/badge/release-v1.1.1-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![Version](https://img.shields.io/badge/release-v1.1.2-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#快速安装与项目部署)
@@ -135,7 +135,13 @@ bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取�
 
 ## 最近更新
 
-### v1.1.1（最新）
+### v1.1.2（最新）
+- **更新日期**：`2026-12-24`
+- **修复**：
+  - **跨平台 Python 3 探测与 JSON 回退**（`scripts/check-update.sh`）：在缺少 `jq`/`python3` 的 Windows 11 Git Bash 与精简 Shell（或 `python3` 为微软商店别名占位符）中，`detect_python3()` 按 `python3` → `python` → `py -3` 实测探测并统一使用 UTF-8 与 `sys.argv` 传参（避免更新检查静默失败及跳过双层差异分析）；两者皆缺时回退至纯 `grep`/`sed` 解析 `tag_name` 与 `html_url`。
+  - **`--force` 显式报错与 CI 回归测试**：Release JSON 解析失败或标签为空时，`--force` 打印原因并以非零状态退出（默认 7 天静默检查保持静默）；CI 新增 `python`-only（含失效 `python3` 占位）、`py -3`、无 `jq`/无 Python 回退及解析报错测试。
+
+### v1.1.1
 - **更新日期**：`2026-12-24`
 - **修复**：
   - **更新备份移出 `skills/` 目录**（`scripts/check-update.sh`）：备份改为存放在 `${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<version>/`（可通过 `SHIP_FLOW_BACKUP_DIR` 覆盖），附路径护栏与失败回滚——原因是从前同级 `skills/ship-flow.bak-*` 内含完整 `SKILL.md`，会被 Claude Code / Codex 扫成重复旧版技能，存在误加载无隔离护栏旧版的风险。
