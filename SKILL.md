@@ -64,7 +64,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
 
 ### 防误触与强制降级红线
 - **缺终点不启动**：只提 `waterfall` 未说明终点范围时，先问一句确认终点，绝不擅自自动合并。
-- **自动复位 `gate`**：到达授权终点 / 用户随时喊停 / 定时 Cron 巡检唤醒 / 同一根因连续修复 2 次失败（止损）。
+- **自动复位 `gate`**：到达授权终点 / 用户随时喊停 / 定时 Cron 巡检唤醒 / 同一根因连续修复 2 次失败（止损，按 [debug.md](./references/debug.md) 出报告，禁止主会话亲自排障）。
 - **即使 `waterfall` 也绝对禁止越过（强制降级回 `gate`）**：`force-push` 或重写 Git 历史、删除未合并分支、引入 GPL/AGPL/LGPL 依赖或更换开源协议、发现真实密钥/隐私泄露需轮换凭证、接入付费服务或外部账号授权、修改全局系统规则。
 
 ---
@@ -89,7 +89,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
 | :--- | :--- | :--- |
 | **P0 · 立项、竞品扫描、定画风与骨架** | 竞品与复用决策表、2–3 套画风方向拍板 + `DESIGN_SYSTEM.md`（UI 项目）、`AGENTS.md`、`docs/tickets/` 现场表、门禁/隐私脚本、GitHub CI/PR/Issue 模板 | [reuse-and-screening.md](./references/reuse-and-screening.md) · [readme-and-privacy.md](./references/readme-and-privacy.md) *(§2 美术定调)* · [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) · [AGENTS.template.md](./assets/AGENTS.template.md) · [tickets.template.md](./assets/tickets.template.md) · [verify-gates.template.sh](./scripts/verify-gates.template.sh) · [assets/github/](./assets/github/ci.template.yml) |
 | **P1 · 垂直切片、契约冻结与多波次并行** | 先跑通最小核心验证（Vertical Slice）再铺主 UI（先锁 Token）；冻结共享类型 + 锁文件 → 互斥 Mandate 分波次并行 | [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) *(§1.5)* |
-| **P2 · 门禁、实机 QA 与止损** | 只读 `verifier-worker` 跑全套 Hard Gates、代码审查（仅 verifier-worker，禁主会话）、包体积检查、矢量/静态资源真实性、桌面 + 移动实机 QA、i18n 对齐、2 次失败止损 | [ticket-and-gates.md](./references/ticket-and-gates.md) · [code-review.md](./references/code-review.md) |
+| **P2 · 门禁、实机 QA 与止损** | 只读 `verifier-worker` 跑全套 Hard Gates、代码审查（仅 verifier-worker，禁主会话）、包体积检查、矢量/静态资源真实性、桌面 + 移动实机 QA、i18n 对齐、2 次失败止损 | [ticket-and-gates.md](./references/ticket-and-gates.md) · [code-review.md](./references/code-review.md) · [debug.md](./references/debug.md) |
 | **P3 · 隐私审计、README 与审美精修** | 全库路径/时区/邮箱/密钥/`.env`/EXIF 扫描脱敏；画廊级双语 README 基线；按需开启 **Visual Craft Pass（审美精修轮）** | [readme-and-privacy.md](./references/readme-and-privacy.md) · [privacy-scan.template.sh](./scripts/privacy-scan.template.sh) |
 | **P4 · Git 治理、部署与桌面发布** | `noreply` / Conventional Commits / `git revert` 回滚、PR/CI/部署闭环、Beta→正式版晋级；**桌面端按需启用** Tauri v2 壳 + 跨平台 Actions 发布 | [release-and-pulse.md](./references/release-and-pulse.md) |
 | **P5 · 持续巡检（按需）** | 上线后按需开启每周 Cron 只读巡检（Issues / PR / CI + 竞品动态），结果只出周报，改动一律走 Draft PR | [release-and-pulse.md](./references/release-and-pulse.md) · [gh-pulse.template.sh](./scripts/gh-pulse.template.sh) |
