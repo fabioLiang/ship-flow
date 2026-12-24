@@ -105,7 +105,7 @@
 运行 `bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>`：
 
 1. 拉取新版 Release 到临时目录并校验完整性（存在合法 `SKILL.md`）；
-2. 备份旧版到 `.bak-<old_ver>` 后替换主干并同步 `LICENSES/` 与 `THIRD_PARTY_NOTICES.md`；
+2. 备份旧版到 `${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<old_ver>/`（存放在 `skills/` 目录之外以防被扫描成重复技能；旧版遗留的同级 `ship-flow.bak-*` 请手动清理）后替换主干并同步 `LICENSES/` 与 `THIRD_PARTY_NOTICES.md`；
 3. **全程绝不改写 `my-changes.md`**（若替换失败自动回滚，使用者层同样不受影响）；
 4. 逐条对照新旧主干中每条 `已采纳` 微调的 `Target` 章节：
    - **未涉及微调的章节**：直接随主干更新，无需询问；

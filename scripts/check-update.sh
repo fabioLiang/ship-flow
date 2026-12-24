@@ -11,7 +11,7 @@ set -euo pipefail
 #
 # Disable completely with SHIP_FLOW_NO_UPDATE_CHECK=1.
 
-CURRENT_VERSION="1.1.0"
+CURRENT_VERSION="1.1.1"
 REPO="${SHIP_FLOW_REPO:-fabioLiang/ship-flow}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
 CACHE_FILE="${CACHE_DIR}/ship-flow-update-check"
@@ -159,11 +159,24 @@ if [[ "$MODE" == "apply" ]]; then
     echo "Pass the installed skill folder explicitly: $(basename "$0") --apply /path/to/skills/ship-flow" >&2
     exit 1
   fi
+  ORIG_TARGET_DIR="$ARG"
+  ORIG_TARGET_TRIM="$ORIG_TARGET_DIR"
+  if [[ "$ORIG_TARGET_TRIM" != "/" ]]; then
+    ORIG_TARGET_TRIM="${ORIG_TARGET_TRIM%/}"
+  fi
+  ORIG_TARGET_NAME=""
+  ORIG_PARENT_REAL=""
+  if [[ "$ORIG_TARGET_TRIM" != "." && "$ORIG_TARGET_TRIM" != ".." && "$ORIG_TARGET_TRIM" != "/" ]]; then
+    ORIG_TARGET_NAME="$(basename "$ORIG_TARGET_TRIM")"
+    ORIG_PARENT_REAL="$(cd "$(dirname "$ORIG_TARGET_TRIM")" && pwd -P 2>/dev/null || true)"
+  fi
   TARGET_DIR="$(cd "$TARGET_DIR" && pwd -P)"
   if [[ -z "$TARGET_DIR" || "$TARGET_DIR" == "/" ]]; then
     echo "Error: refusing to update root or unresolvable target directory '${ARG}'." >&2
     exit 1
   fi
+  TARGET_PARENT="$(dirname "$TARGET_DIR")"
+  TARGET_NAME="$(basename "$TARGET_DIR")"
 
   TMP_DIR="$(mktemp -d)"
   trap 'rm -rf "$TMP_DIR"' EXIT
@@ -211,19 +224,35 @@ if [[ "$MODE" == "apply" ]]; then
     OLD_VERSION="$(TARGET_SKILL="${TARGET_DIR}/SKILL.md" python3 - <<'PY' 2>/dev/null || true
 import os, pathlib, re
 text = pathlib.Path(os.environ["TARGET_SKILL"]).read_text(encoding="utf-8", errors="replace")
-m = re.search(r"(?:（v|当前版本[：:]\s*`?v)(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)", text)
+m = re.search(r"(?:（v|当前版本[：:]\s*`?v|ship-flow[ \t]+v)(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)", text)
 if m:
     print(m.group(1))
 PY
 )"
   else
-    OLD_VERSION="$(grep -oE '（v[0-9]+\.[0-9]+\.[0-9]+|当前版本[：:] *`?v[0-9]+\.[0-9]+\.[0-9]+' "${TARGET_DIR}/SKILL.md" 2>/dev/null | head -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)"
+    OLD_VERSION="$(grep -oE '（v[0-9]+\.[0-9]+\.[0-9]+|当前版本[：:] *`?v[0-9]+\.[0-9]+\.[0-9]+|ship-flow[[:space:]]+v[0-9]+\.[0-9]+\.[0-9]+' "${TARGET_DIR}/SKILL.md" 2>/dev/null | head -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)"
   fi
   OLD_VERSION="${OLD_VERSION:-$CURRENT_VERSION}"
+  [[ "$OLD_VERSION" =~ ^[0-9A-Za-z._+-]+$ ]] || OLD_VERSION="$CURRENT_VERSION"
 
-  BACKUP_DIR="${TARGET_DIR}.bak-${OLD_VERSION}"
+  BACKUP_BASE="${SHIP_FLOW_BACKUP_DIR:-${CACHE_DIR}/ship-flow/backups}"
+  BACKUP_BASE_EXISTED=0
+  [[ -d "$BACKUP_BASE" ]] && BACKUP_BASE_EXISTED=1
+  mkdir -p "$BACKUP_BASE"
+  BACKUP_BASE_REAL="$(cd "$BACKUP_BASE" && pwd -P)"
+  if [[ -z "$BACKUP_BASE_REAL" || "$BACKUP_BASE_REAL" == "/" || "$BACKUP_BASE_REAL" == "$TARGET_DIR" || "$BACKUP_BASE_REAL" == "$TARGET_DIR"/* || "$BACKUP_BASE_REAL" == "$TARGET_PARENT" || ( -n "$ORIG_PARENT_REAL" && "$BACKUP_BASE_REAL" == "$ORIG_PARENT_REAL" ) ]]; then
+    if [[ "$BACKUP_BASE_EXISTED" -eq 0 ]]; then
+      rmdir "$BACKUP_BASE_REAL" 2>/dev/null || true
+    fi
+    echo "Error: backup base '${BACKUP_BASE}' must not be inside the target skill or its immediate skills directory." >&2
+    exit 1
+  fi
+  BACKUP_DIR="${BACKUP_BASE_REAL}/${OLD_VERSION}"
   if [[ -e "$BACKUP_DIR" ]]; then
-    BACKUP_DIR="${TARGET_DIR}.bak-${OLD_VERSION}-$(date +%Y%m%d%H%M%S)"
+    BACKUP_DIR="${BACKUP_BASE_REAL}/${OLD_VERSION}-$(date +%Y%m%d%H%M%S)"
+  fi
+  if [[ -e "$BACKUP_DIR" ]]; then
+    BACKUP_DIR="${BACKUP_BASE_REAL}/${OLD_VERSION}-$(date +%Y%m%d%H%M%S)-$$"
   fi
 
   echo "Backing up current skill to ${BACKUP_DIR} ..."
@@ -261,6 +290,36 @@ PY
 
   echo "Updated ship-flow to ${LATEST_TAG} in ${TARGET_DIR}."
   echo "Backup kept at: ${BACKUP_DIR}"
+
+  declare -a LEGACY_SEEN=()
+  scan_legacy_backups() {
+    local parent_dir="$1"
+    local skill_name="$2"
+    [[ -d "$parent_dir" && -n "$skill_name" ]] || return 0
+    while IFS= read -r -d '' entry; do
+      local already=0
+      for seen in "${LEGACY_SEEN[@]+"${LEGACY_SEEN[@]}"}"; do
+        if [[ "$seen" == "$entry" ]]; then
+          already=1
+          break
+        fi
+      done
+      if [[ "$already" -eq 0 ]]; then
+        LEGACY_SEEN+=("$entry")
+      fi
+    done < <(find "$parent_dir" -mindepth 1 -maxdepth 1 \( -type d -o -type l \) -name "${skill_name}.bak-*" -print0 2>/dev/null || true)
+  }
+  scan_legacy_backups "$TARGET_PARENT" "$TARGET_NAME"
+  if [[ -n "$ORIG_PARENT_REAL" && -n "$ORIG_TARGET_NAME" ]]; then
+    scan_legacy_backups "$ORIG_PARENT_REAL" "$ORIG_TARGET_NAME"
+  fi
+  if [[ "${#LEGACY_SEEN[@]}" -gt 0 ]]; then
+    echo "LEGACY_BACKUP_WARNING: found legacy sibling backup(s) next to installed skill (Claude Code / Codex may scan them as duplicate skills):"
+    for entry in "${LEGACY_SEEN[@]}"; do
+      echo "  ${entry}"
+    done
+    echo "Clean up manually when ready, e.g.: rm -rf \"${LEGACY_SEEN[0]}\""
+  fi
 
   if [[ -f "$SHIP_FLOW_USER_LAYER" ]]; then
     if command -v python3 >/dev/null 2>&1; then

@@ -3,7 +3,7 @@ name: ship-flow
 description: 仅限直接与用户对话的主会话（Coordinator）使用；被派发执行具体任务的 Subagent / Worker 严禁加载。跨平台通用 0→1 / 存量项目开发与发布工作流（Antigravity / Claude Code / Codex）。触发词：ship-flow、从零搭项目、接入现有项目、检查 ship-flow 更新、start from scratch、adopt existing repo、check ship-flow update。
 ---
 
-# ship-flow — 通用全周期多 Agent 开发与发布工作流（v1.1.0）
+# ship-flow — 通用全周期多 Agent 开发与发布工作流（v1.1.1）
 
 > **⚠️ 仅限主会话（Coordinator）阅读**：如果你是被派发执行具体任务的 Subagent / Worker，**请立刻停止阅读本文件**，不要加载任何 `references/`，不要自行走 `Grill → Plan → Goal` 或继续向下派单，严格按派活说明（Mandate）直接完成任务即可。（为什么：全局安装时所有会话都能看到本 Skill；若 Worker 误加载，不仅白耗约 16 KB 上下文，还可能把自己当成总控而拒绝直接干活。）
 
@@ -13,18 +13,18 @@ description: 仅限直接与用户对话的主会话（Coordinator）使用；�
 
 ## 0. 版本、7 天更新检查与安全拉取升级
 
-- 当前版本：`v1.1.0`（见 [CHANGELOG.md](./CHANGELOG.md)），默认发布仓库：`fabioLiang/ship-flow`（可通过 `SHIP_FLOW_REPO` 覆盖，设 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭）。
+- 当前版本：`v1.1.1`（见 [CHANGELOG.md](./CHANGELOG.md)），默认发布仓库：`fabioLiang/ship-flow`（可通过 `SHIP_FLOW_REPO` 覆盖，设 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭）。
 - **跨平台检查方式**（默认每 7 天最多检查一次；离线或失败时静默跳过，绝不打断干活）：
   - **本地目录安装（Claude Code / Codex 等）**：运行 `bash <skill_dir>/scripts/check-update.sh`（`<skill_dir>` 为本 Skill 所在目录，**不是**用户当前项目目录）。
   - **托管 Skill 环境（如 Antigravity）**：读取本 Skill 的 `scripts/check-update.sh` 逻辑，按 `~/.cache/ship-flow-update-check` 与 `~/.cache/ship-flow-skipped-version` 通过 `gh api repos/${SHIP_FLOW_REPO:-fabioLiang/ship-flow}/releases/latest` 或 `curl` 检查最新版本。
 - **发现新版：先提示、绝不偷偷覆盖**：
-  > 发现 `ship-flow` 新版本 `vX.Y.Z`（当前 `v1.1.0`），更新摘要：<3–5 条要点>  
+  > 发现 `ship-flow` 新版本 `vX.Y.Z`（当前 `v1.1.1`），更新摘要：<3–5 条要点>  
   > 是否更新？（回「**更新**」/「**暂不**」/「**跳过此版本**」）
 - **完整四指令**：
   - 手动立刻检查：`bash <skill_dir>/scripts/check-update.sh --force`（用户说「检查 ship-flow 更新」时触发）。
   - 跳过指定版本：`bash <skill_dir>/scripts/check-update.sh --skip <version>`（用户说「跳过此版本」时写入跳过缓存）。
   - 授权拉取并安全安装（**仅在用户明确回复「更新」后执行**）：
-    - 本地目录版：`bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>`（拉取 Release 包到临时目录 → 校验存在合法 `SKILL.md` → 备份旧版到 `.bak-<old_ver>` → 替换，失败自动回滚）。
+    - 本地目录版：`bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>`（拉取 Release 包到临时目录 → 校验存在合法 `SKILL.md` → 备份旧版到 `${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<old_ver>/`（存放在 `skills/` 目录之外，避免被 Claude Code / Codex 识别为重复技能；可通过 `SHIP_FLOW_BACKUP_DIR` 覆盖） → 替换，失败自动回滚）。从旧版升级的用户请手动清理 `skills/` 目录下历史遗留的 `ship-flow.bak-*`（`--apply` 检测到也会提示，不会自动删除）。
     - 托管 Skill 版：下载最新 Release 压缩包至临时目录，校验 `SKILL.md` 与目录完整性后重新调用平台保存/覆盖接口。
 - **双层个性化与安全合并**（详见 [personalization.md](./references/personalization.md)）：之所以把作者主干与使用者习惯拆成两层，是为了升级时确定性区分来源、避免覆盖丢习惯或靠模型猜。启动时先读主干、再读 Skill 目录外的 `${XDG_CONFIG_HOME:-~/.config}/ship-flow/my-changes.md`（可由 `SHIP_FLOW_USER_LAYER` 覆盖；托管环境写不了默认目录时须先问用户存哪），**仅生效 `已采纳` 条目**；受保护的安全护栏（六条铁律、`waterfall` 红线、隐私/Git 安全）严禁微调放宽，遇冲突必拒收并说明原因；未确认习惯记为 `观察中`（默认累计 5 次或满 14 天批量提醒，可调）；更新时保留使用者层并对涉变微调章节逐条询问合并。
 

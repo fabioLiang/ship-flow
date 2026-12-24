@@ -8,7 +8,7 @@
 
 <br />
 
-[![Version](https://img.shields.io/badge/release-v1.1.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![Version](https://img.shields.io/badge/release-v1.1.1-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#快速安装与项目部署)
@@ -122,18 +122,26 @@ flowchart LR
 bash <skill_dir>/scripts/check-update.sh                # 7 天静默检查（自动尊重跳过版本）
 bash <skill_dir>/scripts/check-update.sh --force        # 跳过缓存立即检查
 bash <skill_dir>/scripts/check-update.sh --skip 1.1.0   # 跳过指定版本提示
-bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取、校验 SKILL.md、备份并安全替换（失败自动回滚）
+bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取、校验 SKILL.md、备份至 skills/ 外（${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<version>/）并安全替换（失败自动回滚）
 ```
 
 设置 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭检查，设置 `SHIP_FLOW_REPO=<owner>/<repo>` 可切换至你的 Fork 仓库。
 
 **为什么采用双层更新**：`--apply` 只替换主干与许可声明并完整保留外部使用者层（`${XDG_CONFIG_HOME:-~/.config}/ship-flow/my-changes.md`，见 [`references/personalization.md`](./references/personalization.md)），仅在微调涉及的主干章节确实变化时逐条提示合并，并硬拒收任何试图放宽安全护栏的条目。
 
+**从 `v1.0.0` / `v1.1.0` 升级？**：请手动删除 `skills/` 下历史遗留的 `ship-flow.bak-*` 目录——它们内含完整 `SKILL.md`，会被 Claude Code / Codex 识别为重复的旧版技能。`--apply` 检测到会提示，但绝不自动删除。
+
 ---
 
 ## 最近更新
 
-### v1.1.0（最新）
+### v1.1.1（最新）
+- **更新日期**：`2026-12-24`
+- **修复**：
+  - **更新备份移出 `skills/` 目录**（`scripts/check-update.sh`）：备份改为存放在 `${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<version>/`（可通过 `SHIP_FLOW_BACKUP_DIR` 覆盖），附路径护栏与失败回滚——原因是从前同级 `skills/ship-flow.bak-*` 内含完整 `SKILL.md`，会被 Claude Code / Codex 扫成重复旧版技能，存在误加载无隔离护栏旧版的风险。
+  - **旧版清理提示、版本解析与 CI 校验**：`--apply` 检测到遗留 `ship-flow.bak-*` 会提示但不自动删除；`OLD_VERSION` 解析兼容 `# ship-flow vX.Y.Z` 标题；CI 验证升级与回滚后 `skills/` 下始终仅存在 1 份 `SKILL.md`。
+
+### v1.1.0
 - **更新日期**：`2026-12-24`
 - **更新内容**：
   - **Wave 4 逐行代码审查**（`references/code-review.md`）：因为门禁全绿只能证“能编译、测试过”而不能证“逻辑安全无边界漏洞”，新增由严格只读 `verifier-worker` 执行的四维审查清单（安全 / 正确性 / 性能 / 可维护性），严禁主会话自己审代码。

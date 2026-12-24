@@ -8,7 +8,7 @@
 
 <br />
 
-[![Version](https://img.shields.io/badge/release-v1.1.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![Version](https://img.shields.io/badge/release-v1.1.1-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#quick-install-and-deployment)
@@ -122,18 +122,26 @@ flowchart LR
 bash <skill_dir>/scripts/check-update.sh           # Quiet 7-day check (respects skipped versions)
 bash <skill_dir>/scripts/check-update.sh --force   # Check right now
 bash <skill_dir>/scripts/check-update.sh --skip 1.1.0  # Ignore a specific release
-bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # Pull, verify SKILL.md, backup & swap (rollback on failure)
+bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # Pull, verify SKILL.md, back up outside skills/ (${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<version>/) & swap (rollback on failure)
 ```
 
 Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_REPO=<owner>/<repo>` to point at your own fork.
 
 **Why two-layer updates matter**: `--apply` upgrades core trunk files and license notices while preserving your external user layer (`${XDG_CONFIG_HOME:-~/.config}/ship-flow/my-changes.md`, see [`references/personalization.md`](./references/personalization.md)), flagging only customized sections whose upstream text changed and hard-rejecting any rule that weakens safety guardrails.
 
+**Upgrading from `v1.0.0` / `v1.1.0`?**: Manually delete any leftover `skills/ship-flow.bak-*` folders — they contain a full `SKILL.md`, so Claude Code and Codex can detect them as duplicate (and older) skills. `--apply` warns if found and never auto-deletes them.
+
 ---
 
 ## Recent Updates
 
-### v1.1.0 (Latest)
+### v1.1.1 (Latest)
+- **Release Date**: `2026-12-24`
+- **Fixed**:
+  - **External Update Backups** (`scripts/check-update.sh`): moves backups outside `skills/` to `${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<version>/` (overridable via `SHIP_FLOW_BACKUP_DIR`) with path guardrails and rollback, because sibling `skills/ship-flow.bak-*` folders contain a full `SKILL.md` and get discovered by Claude Code / Codex as duplicate older skills lacking Coordinator-only guards.
+  - **Legacy Cleanup Notice, Version Parsing & CI**: `--apply` warns (never auto-deletes) when leftover `skills/ship-flow.bak-*` folders remain, `OLD_VERSION` parsing supports `# ship-flow vX.Y.Z` headers, and CI asserts only one `SKILL.md` exists under `skills/` after upgrade and rollback.
+
+### v1.1.0
 - **Release Date**: `2026-12-24`
 - **What's New**:
   - **Wave 4 Diff Code Review** (`references/code-review.md`): read-only `verifier-worker` reviews `git diff main...HEAD` after Hard Gates (security, correctness, performance, maintainability) because green builds/tests alone miss semantic bugs; Coordinator is prohibited from reviewing directly.
