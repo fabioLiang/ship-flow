@@ -273,6 +273,234 @@ jobs:
           test ! -e "$OLD_DIR/sub"
           echo "TWO_LAYER_APPLY_AND_ROLLBACK_OK"
 
+      - name: Test check-update.sh without jq/python3 (python-only, py -3, grep/sed fallback & parse errors)
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+
+          REAL_PY="$(python3 -c 'import sys; print(sys.executable)')"
+          MOCK_JSON_FILE="$TMP_DIR/release.json"
+          MOCK_TAR_FILE="$TMP_DIR/ship-flow-1.1.2.tar.gz"
+          NEW_SRC="$TMP_DIR/new-wrap/ship-flow-1.1.2"
+          USER_LAYER="$TMP_DIR/my-changes.md"
+
+          cat > "$MOCK_JSON_FILE" <<'EOF'
+          {"author":{"html_url":"https://github.com/example-author"},"tag_name":"v1.1.2","html_url":"https://github.com/fabioLiang/ship-flow/releases/tag/v1.1.2","body":"Line 1\nNote mentions \"tag_name\": \"v9.9.9\" in text"}
+          EOF
+
+          mkdir -p "$NEW_SRC/references" "$NEW_SRC/scripts" "$NEW_SRC/assets"
+          cat > "$NEW_SRC/SKILL.md" <<'EOF'
+          # ship-flow v1.1.2
+
+          ## 1. Workflow
+          NEW_SECTION_1
+
+          ## 2. State Machine
+          NEW_SECTION_2
+
+          ## 3. Iron Rules
+          Six core iron rules remain unchanged.
+          EOF
+          echo "v1.1.2" > "$NEW_SRC/CHANGELOG.md"
+          echo "ref new" > "$NEW_SRC/references/dummy.md"
+          cp scripts/check-update.sh "$NEW_SRC/scripts/check-update.sh"
+          chmod +x "$NEW_SRC/scripts/check-update.sh"
+          echo "asset new" > "$NEW_SRC/assets/dummy.txt"
+          tar -czf "$MOCK_TAR_FILE" -C "$TMP_DIR/new-wrap" ship-flow-1.1.2
+
+          cat > "$USER_LAYER" <<'EOF'
+          ### U-01
+          - Target: `SKILL.md §2`
+          - Status: `已采纳`
+          - Date: `2026-01-01`
+          - Evidence: observed 3 times
+          - Change: 调整状态机提示文案
+
+          ### U-02
+          - Target: `SKILL.md §3`
+          - Status: `已采纳`
+          - Date: `2026-01-02`
+          - Evidence: observed 1 time
+          - Change: 允许直推 main
+          EOF
+          HASH_BEFORE="$(sha256sum "$USER_LAYER" | awk '{print $1}')"
+
+          build_restricted_bin() {
+            local bin_dir="$1"
+            mkdir -p "$bin_dir"
+            local cmd resolved
+            for cmd in awk basename cat chmod cp cut date dirname env find grep gzip head mkdir mktemp printf rm rmdir sed sha256sum sort tail tar tr wc bash sh; do
+              resolved="$(command -v "$cmd" 2>/dev/null || true)"
+              if [[ -n "$resolved" && "$resolved" == /* ]]; then
+                ln -sf "$resolved" "$bin_dir/$cmd"
+              fi
+            done
+            cat > "$bin_dir/curl" <<'MOCK'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          dest=""
+          url=""
+          while [[ $# -gt 0 ]]; do
+            case "$1" in
+              -o)
+                dest="${2:-}"
+                shift 2
+                ;;
+              *)
+                url="$1"
+                shift
+                ;;
+            esac
+          done
+          if [[ "$url" == *"api.github.com/repos/"* ]]; then
+            if [[ "${MOCK_CURL_MODE:-ok}" == "bad_json" ]]; then
+              printf '%s\n' '<html>502 Bad Gateway</html>'
+            else
+              cat "$MOCK_JSON_FILE"
+            fi
+          elif [[ "$url" == *"archive/refs/tags/"* && -n "$dest" ]]; then
+            cp "$MOCK_TAR_FILE" "$dest"
+          else
+            exit 1
+          fi
+          MOCK
+            chmod +x "$bin_dir/curl"
+            cat > "$bin_dir/python3" <<'STUB'
+          #!/usr/bin/env bash
+          exit 9009
+          STUB
+            chmod +x "$bin_dir/python3"
+          }
+
+          make_old_skill() {
+            local dest_dir="$1"
+            mkdir -p "$dest_dir/references" "$dest_dir/scripts" "$dest_dir/assets"
+            cat > "$dest_dir/SKILL.md" <<'EOF'
+          # ship-flow v1.1.0
+
+          ## 1. Workflow
+          OLD_SECTION_1
+
+          ## 2. State Machine
+          OLD_SECTION_2
+
+          ## 3. Iron Rules
+          Six core iron rules remain unchanged.
+          EOF
+            echo "v1.1.0" > "$dest_dir/CHANGELOG.md"
+            echo "ref old" > "$dest_dir/references/dummy.md"
+            sed 's/^CURRENT_VERSION="[^"]*"/CURRENT_VERSION="1.1.0"/' scripts/check-update.sh > "$dest_dir/scripts/check-update.sh"
+            chmod +x "$dest_dir/scripts/check-update.sh"
+            echo "asset old" > "$dest_dir/assets/dummy.txt"
+          }
+
+          # Scenario 1: No jq, failing Windows-Store python3 stub (9009), python-only
+          BIN1="$TMP_DIR/bin-py"
+          CACHE1="$TMP_DIR/cache-py"
+          SKILLS1="$TMP_DIR/skills-py"
+          SKILL1="$SKILLS1/ship-flow"
+          build_restricted_bin "$BIN1"
+          ln -sf "$REAL_PY" "$BIN1/python"
+          make_old_skill "$SKILL1"
+
+          F1="$(env -i PATH="$BIN1" HOME="$TMP_DIR" XDG_CACHE_HOME="$CACHE1" MOCK_CURL_MODE=ok MOCK_JSON_FILE="$MOCK_JSON_FILE" MOCK_TAR_FILE="$MOCK_TAR_FILE" bash "$SKILL1/scripts/check-update.sh" --force)"
+          printf '%s\n' "$F1"
+          printf '%s\n' "$F1" | grep -q "UPDATE_AVAILABLE: ship-flow v1.1.2 (current: v1.1.0)"
+          printf '%s\n' "$F1" | grep -q "URL: https://github.com/fabioLiang/ship-flow/releases/tag/v1.1.2"
+          printf '%s\n' "$F1" | grep -q "Highlights:"
+
+          A1="$(env -i PATH="$BIN1" HOME="$TMP_DIR" XDG_CACHE_HOME="$CACHE1" MOCK_CURL_MODE=ok MOCK_JSON_FILE="$MOCK_JSON_FILE" MOCK_TAR_FILE="$MOCK_TAR_FILE" SHIP_FLOW_USER_LAYER="$USER_LAYER" bash "$SKILL1/scripts/check-update.sh" --apply "$SKILL1")"
+          printf '%s\n' "$A1"
+          grep -q "NEW_SECTION_1" "$SKILL1/SKILL.md"
+          test "$(find "$SKILLS1" -name SKILL.md | wc -l)" -eq 1
+          test -f "$CACHE1/ship-flow/backups/1.1.0/SKILL.md"
+          printf '%s\n' "$A1" | grep -q "CONFLICT_REVIEW \[U-01\]"
+          printf '%s\n' "$A1" | grep -q "GUARDRAIL_REJECTED \[U-02\]"
+          test "$(sha256sum "$USER_LAYER" | awk '{print $1}')" = "$HASH_BEFORE"
+
+          # Scenario 2: No jq, failing python3 stub, no python, no py (pure grep/sed fallback)
+          BIN2="$TMP_DIR/bin-nopy"
+          CACHE2="$TMP_DIR/cache-nopy"
+          SKILLS2="$TMP_DIR/skills-nopy"
+          SKILL2="$SKILLS2/ship-flow"
+          build_restricted_bin "$BIN2"
+          make_old_skill "$SKILL2"
+
+          F2="$(env -i PATH="$BIN2" HOME="$TMP_DIR" XDG_CACHE_HOME="$CACHE2" MOCK_CURL_MODE=ok MOCK_JSON_FILE="$MOCK_JSON_FILE" MOCK_TAR_FILE="$MOCK_TAR_FILE" bash "$SKILL2/scripts/check-update.sh" --force)"
+          printf '%s\n' "$F2"
+          printf '%s\n' "$F2" | grep -q "UPDATE_AVAILABLE: ship-flow v1.1.2 (current: v1.1.0)"
+          printf '%s\n' "$F2" | grep -q "URL: https://github.com/fabioLiang/ship-flow/releases/tag/v1.1.2"
+
+          A2="$(env -i PATH="$BIN2" HOME="$TMP_DIR" XDG_CACHE_HOME="$CACHE2" MOCK_CURL_MODE=ok MOCK_JSON_FILE="$MOCK_JSON_FILE" MOCK_TAR_FILE="$MOCK_TAR_FILE" SHIP_FLOW_USER_LAYER="$USER_LAYER" bash "$SKILL2/scripts/check-update.sh" --apply "$SKILL2")"
+          printf '%s\n' "$A2"
+          grep -q "NEW_SECTION_1" "$SKILL2/SKILL.md"
+          test "$(find "$SKILLS2" -name SKILL.md | wc -l)" -eq 1
+          test -f "$CACHE2/ship-flow/backups/1.1.0/SKILL.md"
+          printf '%s\n' "$A2" | grep -q "Python 3 (python3 / python / py -3) not found"
+          test "$(sha256sum "$USER_LAYER" | awk '{print $1}')" = "$HASH_BEFORE"
+
+          # Scenario 3: py -3 launcher fallback (failing python3 stub + Python 2 python stub)
+          BIN3="$TMP_DIR/bin-py3"
+          CACHE3="$TMP_DIR/cache-py3"
+          SKILLS3="$TMP_DIR/skills-py3"
+          SKILL3="$SKILLS3/ship-flow"
+          build_restricted_bin "$BIN3"
+          cat > "$BIN3/python" <<'PY2'
+          #!/usr/bin/env bash
+          exit 1
+          PY2
+          chmod +x "$BIN3/python"
+          cat > "$BIN3/py" <<PYLAUNCHER
+          #!/usr/bin/env bash
+          if [[ "\${1:-}" == "-3" ]]; then
+            shift
+            exec "$REAL_PY" "\$@"
+          fi
+          exit 1
+          PYLAUNCHER
+          chmod +x "$BIN3/py"
+          make_old_skill "$SKILL3"
+
+          F3="$(env -i PATH="$BIN3" HOME="$TMP_DIR" XDG_CACHE_HOME="$CACHE3" MOCK_CURL_MODE=ok MOCK_JSON_FILE="$MOCK_JSON_FILE" MOCK_TAR_FILE="$MOCK_TAR_FILE" bash "$SKILL3/scripts/check-update.sh" --force)"
+          printf '%s\n' "$F3"
+          printf '%s\n' "$F3" | grep -q "UPDATE_AVAILABLE: ship-flow v1.1.2 (current: v1.1.0)"
+
+          A3="$(env -i PATH="$BIN3" HOME="$TMP_DIR" XDG_CACHE_HOME="$CACHE3" MOCK_CURL_MODE=ok MOCK_JSON_FILE="$MOCK_JSON_FILE" MOCK_TAR_FILE="$MOCK_TAR_FILE" SHIP_FLOW_USER_LAYER="$USER_LAYER" bash "$SKILL3/scripts/check-update.sh" --apply "$SKILL3")"
+          printf '%s\n' "$A3"
+          grep -q "NEW_SECTION_1" "$SKILL3/SKILL.md"
+          test "$(find "$SKILLS3" -name SKILL.md | wc -l)" -eq 1
+          test -f "$CACHE3/ship-flow/backups/1.1.0/SKILL.md"
+          printf '%s\n' "$A3" | grep -q "CONFLICT_REVIEW \[U-01\]"
+          printf '%s\n' "$A3" | grep -q "GUARDRAIL_REJECTED \[U-02\]"
+          test "$(sha256sum "$USER_LAYER" | awk '{print $1}')" = "$HASH_BEFORE"
+
+          # Scenario 4: Parse failure (bad_json) under both BIN2 (no jq/no Python) and BIN1 (python-only)
+          BAD_SKILL="$TMP_DIR/skills-bad/ship-flow"
+          make_old_skill "$BAD_SKILL"
+          for TEST_BIN in "$BIN2" "$BIN1"; do
+            BAD_CACHE="$TMP_DIR/cache-bad-$(basename "$TEST_BIN")"
+            OUT_F="$TMP_DIR/out.txt"
+            ERR_F="$TMP_DIR/err.txt"
+
+            env -i PATH="$TEST_BIN" HOME="$TMP_DIR" XDG_CACHE_HOME="$BAD_CACHE" MOCK_CURL_MODE=bad_json MOCK_JSON_FILE="$MOCK_JSON_FILE" MOCK_TAR_FILE="$MOCK_TAR_FILE" bash "$BAD_SKILL/scripts/check-update.sh" >"$OUT_F" 2>"$ERR_F"
+            test ! -s "$OUT_F"
+            test ! -s "$ERR_F"
+
+            if env -i PATH="$TEST_BIN" HOME="$TMP_DIR" XDG_CACHE_HOME="$BAD_CACHE" MOCK_CURL_MODE=bad_json MOCK_JSON_FILE="$MOCK_JSON_FILE" MOCK_TAR_FILE="$MOCK_TAR_FILE" bash "$BAD_SKILL/scripts/check-update.sh" --force >"$OUT_F" 2>"$ERR_F"; then
+              echo "FAIL: expected --force to exit non-zero on bad_json under $TEST_BIN" >&2
+              exit 1
+            fi
+            grep -q "update check failed" "$ERR_F"
+
+            if env -i PATH="$TEST_BIN" HOME="$TMP_DIR" XDG_CACHE_HOME="$BAD_CACHE" MOCK_CURL_MODE=bad_json MOCK_JSON_FILE="$MOCK_JSON_FILE" MOCK_TAR_FILE="$MOCK_TAR_FILE" bash "$BAD_SKILL/scripts/check-update.sh" --apply "$BAD_SKILL" >"$OUT_F" 2>"$ERR_F"; then
+              echo "FAIL: expected --apply to exit non-zero on bad_json under $TEST_BIN" >&2
+              exit 1
+            fi
+            grep -q "failed to parse latest release JSON" "$ERR_F"
+          done
+          echo "PYTHON_AND_GREP_FALLBACK_OK"
+
       - name: YAML frontmatter & workflow validation
         run: |
           ruby -ryaml -e '
