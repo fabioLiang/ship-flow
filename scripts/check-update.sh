@@ -11,7 +11,7 @@ set -euo pipefail
 #
 # Disable completely with SHIP_FLOW_NO_UPDATE_CHECK=1.
 
-CURRENT_VERSION="1.1.1"
+CURRENT_VERSION="1.1.2"
 REPO="${SHIP_FLOW_REPO:-fabioLiang/ship-flow}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
 CACHE_FILE="${CACHE_DIR}/ship-flow-update-check"
@@ -60,6 +60,28 @@ fi
 if [[ "$MODE" == "check" && "${SHIP_FLOW_NO_UPDATE_CHECK:-0}" == "1" ]]; then
   exit 0
 fi
+
+PYTHON_CMD=()
+PYTHON_DETECTED=0
+detect_python3() {
+  if [[ "$PYTHON_DETECTED" -eq 1 ]]; then
+    [[ "${#PYTHON_CMD[@]}" -gt 0 ]]
+    return $?
+  fi
+  PYTHON_DETECTED=1
+  local spec
+  local -a candidate_cmd=()
+  for spec in "python3" "python" "py -3"; do
+    read -r -a candidate_cmd <<< "$spec"
+    if command -v "${candidate_cmd[0]}" >/dev/null 2>&1; then
+      if "${candidate_cmd[@]}" -c 'import sys; raise SystemExit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1; then
+        PYTHON_CMD=("${candidate_cmd[@]}")
+        return 0
+      fi
+    fi
+  done
+  return 1
+}
 
 if [[ "$MODE" == "apply" && -n "$SHIP_FLOW_LOCAL_TARBALL" ]]; then
   LATEST_TAG="${SHIP_FLOW_LOCAL_TAG:-local}"
@@ -113,8 +135,9 @@ fi
 PARSED=""
 if command -v jq >/dev/null 2>&1; then
   PARSED="$(printf '%s' "$PAYLOAD" | jq -r '[.tag_name // "", .html_url // "", (.body // "" | split("\n") | map(select(length > 0)) | .[0:6] | join("\n"))] | @tsv' 2>/dev/null || true)"
-elif command -v python3 >/dev/null 2>&1; then
-  PARSED="$(printf '%s' "$PAYLOAD" | python3 -c '
+fi
+if [[ -z "$PARSED" ]] && detect_python3; then
+  PARSED="$(printf '%s' "$PAYLOAD" | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 "${PYTHON_CMD[@]}" -c '
 import json, sys
 try:
     d = json.load(sys.stdin)
@@ -126,19 +149,45 @@ except Exception:
     pass
 ' 2>/dev/null || true)"
 fi
+if [[ -z "$PARSED" ]]; then
+  FALLBACK_TAG="$(printf '%s' "$PAYLOAD" | tr -d '\r' | grep -oE '"tag_name"[[:space:]]*:[[:space:]]*"[^"\\]+"' | head -n1 | sed -E 's/^"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)"$/\1/' || true)"
+  if [[ -n "$FALLBACK_TAG" ]]; then
+    FALLBACK_URL="$(printf '%s' "$PAYLOAD" | tr -d '\r' | grep -oE '"html_url"[[:space:]]*:[[:space:]]*"https://[^"\\]+/releases/tag/[^"\\]+"' | head -n1 | sed -E 's/^"html_url"[[:space:]]*:[[:space:]]*"([^"]+)"$/\1/' || true)"
+    FALLBACK_URL="${FALLBACK_URL:-https://github.com/${REPO}/releases/tag/${FALLBACK_TAG}}"
+    PARSED="$(printf '%s\t%s\t' "$FALLBACK_TAG" "$FALLBACK_URL")"
+  fi
+fi
 
 if [[ -z "$PARSED" ]]; then
-  [[ "$MODE" == "apply" ]] && { echo "Error: failed to parse latest release JSON." >&2; exit 1; }
+  if [[ "$MODE" == "apply" || "$MODE" == "force" ]]; then
+    PARSE_REASON=""
+    if command -v jq >/dev/null 2>&1; then
+      PARSE_REASON="jq failed"
+    else
+      PARSE_REASON="jq unavailable"
+    fi
+    if detect_python3; then
+      PARSE_REASON="${PARSE_REASON}; Python 3 could not parse JSON"
+    else
+      PARSE_REASON="${PARSE_REASON}; Python 3 unavailable"
+    fi
+    PARSE_REASON="${PARSE_REASON}; no valid tag_name found"
+    echo "Error: update check failed — failed to parse latest release JSON for ${REPO} (${PARSE_REASON})." >&2
+    exit 1
+  fi
   exit 0
 fi
 
-LATEST_TAG="$(printf '%s' "$PARSED" | cut -f1)"
-RELEASE_URL="$(printf '%s' "$PARSED" | cut -f2)"
-NOTES_RAW="$(printf '%s' "$PARSED" | cut -f3-)"
+LATEST_TAG="$(printf '%s\n' "$PARSED" | cut -f1)"
+RELEASE_URL="$(printf '%s\n' "$PARSED" | cut -f2)"
+NOTES_RAW="$(printf '%s\n' "$PARSED" | cut -f3-)"
 LATEST_VER="${LATEST_TAG#v}"
 
 if [[ -z "$LATEST_VER" ]]; then
-  [[ "$MODE" == "apply" ]] && { echo "Error: latest release tag is empty." >&2; exit 1; }
+  if [[ "$MODE" == "apply" || "$MODE" == "force" ]]; then
+    echo "Error: update check failed — latest release tag is empty for ${REPO}." >&2
+    exit 1
+  fi
   exit 0
 fi
 fi
@@ -220,10 +269,10 @@ if [[ "$MODE" == "apply" ]]; then
   chmod +x "${STAGE_DIR}/scripts/"*.sh 2>/dev/null || true
 
   OLD_VERSION=""
-  if command -v python3 >/dev/null 2>&1; then
-    OLD_VERSION="$(TARGET_SKILL="${TARGET_DIR}/SKILL.md" python3 - <<'PY' 2>/dev/null || true
-import os, pathlib, re
-text = pathlib.Path(os.environ["TARGET_SKILL"]).read_text(encoding="utf-8", errors="replace")
+  if detect_python3; then
+    OLD_VERSION="$(PYTHONIOENCODING=utf-8 PYTHONUTF8=1 "${PYTHON_CMD[@]}" - "${TARGET_DIR}/SKILL.md" <<'PY' 2>/dev/null || true
+import pathlib, re, sys
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
 m = re.search(r"(?:（v|当前版本[：:]\s*`?v|ship-flow[ \t]+v)(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)", text)
 if m:
     print(m.group(1))
@@ -322,17 +371,18 @@ PY
   fi
 
   if [[ -f "$SHIP_FLOW_USER_LAYER" ]]; then
-    if command -v python3 >/dev/null 2>&1; then
-      BACKUP_DIR="$BACKUP_DIR" TARGET_DIR="$TARGET_DIR" USER_LAYER="$SHIP_FLOW_USER_LAYER" python3 - <<'PY'
+    if detect_python3; then
+      PYTHONIOENCODING=utf-8 PYTHONUTF8=1 "${PYTHON_CMD[@]}" - "$BACKUP_DIR" "$TARGET_DIR" "$SHIP_FLOW_USER_LAYER" <<'PY'
 import difflib
 import os
 import pathlib
 import posixpath
 import re
+import sys
 
-backup_dir = os.environ["BACKUP_DIR"]
-target_dir = os.environ["TARGET_DIR"]
-user_layer_path = os.environ["USER_LAYER"]
+backup_dir = sys.argv[1]
+target_dir = sys.argv[2]
+user_layer_path = sys.argv[3]
 
 FIELD_ALIASES = {
     "target": "target",
@@ -712,7 +762,7 @@ if __name__ == "__main__":
     main()
 PY
     else
-      echo "Note: python3 not found; skipped two-layer diff analysis for ${SHIP_FLOW_USER_LAYER} (file preserved untouched)."
+      echo "Note: Python 3 (python3 / python / py -3) not found; skipped two-layer diff analysis for ${SHIP_FLOW_USER_LAYER} (file preserved untouched)."
     fi
   fi
 

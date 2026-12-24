@@ -8,7 +8,7 @@
 
 <br />
 
-[![Version](https://img.shields.io/badge/release-v1.1.1-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![Version](https://img.shields.io/badge/release-v1.1.2-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#quick-install-and-deployment)
@@ -135,7 +135,13 @@ Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_RE
 
 ## Recent Updates
 
-### v1.1.1 (Latest)
+### v1.1.2 (Latest)
+- **Release Date**: `2026-12-24`
+- **Fixed**:
+  - **Cross-Platform Python 3 Detection & JSON Fallback** (`scripts/check-update.sh`): on Windows 11 Git Bash and minimal shells where `jq`/`python3` are absent (or `python3` is a Microsoft Store alias stub), `detect_python3()` probes `python3` → `python` → `py -3` with UTF-8 env settings and `sys.argv` paths (fixing silent update failures and skipped two-layer diffs), backed by a pure `grep`/`sed` fallback for `tag_name` and `html_url` when neither `jq` nor Python 3 is installed.
+  - **Explicit `--force` Errors & CI Tests**: `--force` now prints the parse-failure reason and exits non-zero on invalid/empty release JSON (default 7-day checks stay silent), with CI regression tests covering `python`-only (failing `python3` stub), `py -3`, no-`jq`/no-Python fallback, and parse-error reporting.
+
+### v1.1.1
 - **Release Date**: `2026-12-24`
 - **Fixed**:
   - **External Update Backups** (`scripts/check-update.sh`): moves backups outside `skills/` to `${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<version>/` (overridable via `SHIP_FLOW_BACKUP_DIR`) with path guardrails and rollback, because sibling `skills/ship-flow.bak-*` folders contain a full `SKILL.md` and get discovered by Claude Code / Codex as duplicate older skills lacking Coordinator-only guards.
