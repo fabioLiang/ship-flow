@@ -52,7 +52,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
    - **一次只问 1 题 + 给推荐默认值**（方便直接回「按推荐」）。
    - 收口时显式确认：**「还有没有其他想补充的细节或新需求？没有的话我们就进入 Plan。」**
 3. **Step 3 · 内置 `Plan`（实施计划）**
-   - 输出精炼结构化计划：目标、**Reuse-First 复用 vs 自研决策表**（包级 + 成熟项目/引擎级双层复用，过 5 项反 AI-Slop 筛查，见 [reuse-and-screening.md](./references/reuse-and-screening.md)）、画风方向（新 UI 项目先给 2–3 套风格方向供选，不锁死单一审美）、互斥 Mandate 分工、Hard Gates 与验收标准。
+   - 输出精炼结构化计划：目标、**Reuse-First 复用 vs 自研决策表**（包级 + 成熟项目/引擎级双层复用，过 5 项反 AI-Slop 筛查，见 [reuse-and-screening.md](./references/reuse-and-screening.md)）、画风方向（新 UI 项目先给 2–3 套风格方向供选，不锁死单一审美）、互斥 Mandate 分工、每张工单的测试要点（仅在 Plan 阶段规划、不读代码，详见 [testing-strategy.md](./references/testing-strategy.md)）、Hard Gates 与验收标准。
    - **明确停下等用户回复确认**，不依赖任何平台的 Proceed 按钮。
 4. **Step 4 · 锁 `Goal` 与选推进节奏（`gate` / Agile vs `waterfall`）**
    - 计划确认后用大白话二选一，并将状态持久化写入 `docs/tickets/<phase>.md` 的 `Execution Mode` 字段（防压缩或跨会话失忆）：

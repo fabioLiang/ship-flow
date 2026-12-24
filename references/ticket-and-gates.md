@@ -52,10 +52,12 @@
 ```markdown
 ## Milestone N (MN): <Theme>
 
-| Ticket | Title | Owner | Mandate Scope | Hard Gate | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| TN.1 | <可验证的小目标> | `<worker-role>` | `<独占目录>` | `<具体测试/断言/命令>` | Pending / In Progress / Done |
+| Ticket | Title | Owner | Mandate Scope | 测试要点 | Hard Gate | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| TN.1 | <可验证的小目标> | `<worker-role>` | `<独占目录>` | 解析器：空文件、超大文件、非法编码各一条单测 | `<具体测试/断言/命令>` | Pending / In Progress / Done |
 ```
+
+> **为什么单列「测试要点」**：`Hard Gate` 只写命令（如 `pnpm test`）不够，命令能跑通不代表测对了关键路径与边界；在 Plan 阶段先写明测试要点能防偷工减料，也让用户拍板前看清“怎么算做完”。详见 [`testing-strategy.md`](./testing-strategy.md)（主会话仅在此规划、不读代码；存量覆盖缺口须派只读 `verifier-worker` 统计）。
 
 ---
 
