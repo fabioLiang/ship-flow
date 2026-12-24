@@ -33,12 +33,16 @@ jobs:
           TMP_DIR="$(mktemp -d)"
           trap 'rm -rf "$TMP_DIR"' EXIT
 
-          OLD_DIR="$TMP_DIR/old-skill"
+          SKILLS_DIR="$TMP_DIR/skills"
+          OLD_DIR="$SKILLS_DIR/ship-flow"
           NEW_SRC="$TMP_DIR/new-wrap/ship-flow-1.1.0"
           BAD_SRC="$TMP_DIR/bad-wrap/ship-flow-bad"
-          RB_DIR="$TMP_DIR/rb-skill"
-          REAL_DIR="$TMP_DIR/real-skill"
-          LINK_DIR="$TMP_DIR/link-skill"
+          RB_SKILLS_DIR="$TMP_DIR/rb-skills"
+          RB_DIR="$RB_SKILLS_DIR/ship-flow"
+          REAL_PARENT="$TMP_DIR/real-repo"
+          REAL_DIR="$REAL_PARENT/ship-flow"
+          LINK_SKILLS_DIR="$TMP_DIR/link-skills"
+          LINK_DIR="$LINK_SKILLS_DIR/ship-flow"
           CACHE_DIR="$TMP_DIR/cache"
           NEW_TAR="$TMP_DIR/ship-flow-1.1.0.tar.gz"
           BAD_TAR="$TMP_DIR/ship-flow-bad.tar.gz"
@@ -165,6 +169,8 @@ jobs:
 
           test "$(sha256sum "$USER_LAYER" | awk '{print $1}')" = "$HASH_BEFORE"
           test ! -e "$CACHE_DIR/ship-flow-update-check"
+          test "$(find "$SKILLS_DIR" -name SKILL.md | wc -l)" -eq 1
+          test -f "$CACHE_DIR/ship-flow/backups/1.0.0/SKILL.md"
           grep -q "NEW_SECTION_1" "$OLD_DIR/SKILL.md"
           test -f "$OLD_DIR/LICENSES/Apache-2.0.txt" && test -f "$OLD_DIR/THIRD_PARTY_NOTICES.md"
           printf '%s\n' "$OUT" | grep -q "CONFLICT_REVIEW \[U-01\]"
@@ -180,6 +186,16 @@ jobs:
           printf '%s\n' "$OUT" | grep -q "GUARDRAIL_REJECTED \[U-05\]"
           printf '%s\n' "$OUT" | grep -q "GUARDRAIL_REJECTED \[U-06\]"
           printf '%s\n' "$OUT" | grep -q "USER_LAYER_PRESERVED: .* (conflicts=1, unaffected=1, guardrail_rejected=3, observing=1)"
+
+          # Legacy sibling backup warning (must NOT auto-delete)
+          mkdir -p "$SKILLS_DIR/ship-flow.bak-0.9.0"
+          echo "legacy" > "$SKILLS_DIR/ship-flow.bak-0.9.0/SKILL.md"
+          LEGACY_OUT="$(XDG_CACHE_HOME="$CACHE_DIR" SHIP_FLOW_LOCAL_TARBALL="$NEW_TAR" SHIP_FLOW_LOCAL_TAG="v1.1.0" SHIP_FLOW_USER_LAYER="$USER_LAYER" bash scripts/check-update.sh --apply "$OLD_DIR")"
+          printf '%s\n' "$LEGACY_OUT"
+          printf '%s\n' "$LEGACY_OUT" | grep -q "LEGACY_BACKUP_WARNING"
+          printf '%s\n' "$LEGACY_OUT" | grep -q "ship-flow.bak-0.9.0"
+          test -f "$SKILLS_DIR/ship-flow.bak-0.9.0/SKILL.md"
+          rm -rf "$SKILLS_DIR/ship-flow.bak-0.9.0"
 
           # Rollback Test A: invalid tarball missing SKILL.md
           mkdir -p "$BAD_SRC"
@@ -211,10 +227,13 @@ jobs:
           grep -q "v1.0.0" "$RB_DIR/CHANGELOG.md"
           grep -q "ref rb" "$RB_DIR/references/dummy.md"
           test ! -e "$RB_DIR/LICENSES/Apache-2.0.txt"
+          test "$(find "$CACHE_DIR/ship-flow/backups" -mindepth 1 -maxdepth 1 -type d -name '1.0.0-*' | wc -l)" -ge 1
+          test "$(find "$RB_SKILLS_DIR" -name SKILL.md | wc -l)" -eq 1
           test "$(sha256sum "$USER_LAYER" | awk '{print $1}')" = "$HASH_BEFORE"
 
           # Rollback Test C: symlink target dir resolves physically before backup/rollback
-          mkdir -p "$REAL_DIR/references" "$REAL_DIR/scripts" "$REAL_DIR/assets"
+          BAK_COUNT_BEFORE="$(find "$CACHE_DIR/ship-flow/backups" -mindepth 1 -maxdepth 1 -type d -name '1.0.0-*' | wc -l)"
+          mkdir -p "$REAL_DIR/references" "$REAL_DIR/scripts" "$REAL_DIR/assets" "$LINK_SKILLS_DIR"
           cat > "$REAL_DIR/SKILL.md" <<'EOF'
           # ship-flow（v1.0.0）
           OLD_SYMLINK_MARKER
@@ -230,12 +249,28 @@ jobs:
             exit 1
           fi
           test -L "$LINK_DIR"
-          test -d "${REAL_DIR}.bak-1.0.0"
+          BAK_COUNT_AFTER="$(find "$CACHE_DIR/ship-flow/backups" -mindepth 1 -maxdepth 1 -type d -name '1.0.0-*' | wc -l)"
+          test "$BAK_COUNT_AFTER" -eq $((BAK_COUNT_BEFORE + 1))
+          test "$(find "$LINK_SKILLS_DIR" -name SKILL.md | wc -l)" -eq 0
+          test "$(find "$LINK_SKILLS_DIR" -mindepth 1 -maxdepth 1 -name '*.bak-*' | wc -l)" -eq 0
+          test "$(find "$REAL_PARENT" -mindepth 1 -maxdepth 1 -name '*.bak-*' | wc -l)" -eq 0
+          test "$(find "$REAL_PARENT" -name SKILL.md | wc -l)" -eq 1
           grep -q "OLD_SYMLINK_MARKER" "$REAL_DIR/SKILL.md"
           grep -q "v1.0.0" "$REAL_DIR/CHANGELOG.md"
           grep -q "ref sym" "$REAL_DIR/references/dummy.md"
           test ! -e "$REAL_DIR/LICENSES/Apache-2.0.txt"
           test "$(sha256sum "$USER_LAYER" | awk '{print $1}')" = "$HASH_BEFORE"
+
+          # Safety guard: SHIP_FLOW_BACKUP_DIR inside skills/ or target dir must fail cleanly
+          if XDG_CACHE_HOME="$CACHE_DIR" SHIP_FLOW_BACKUP_DIR="$SKILLS_DIR" SHIP_FLOW_LOCAL_TARBALL="$NEW_TAR" SHIP_FLOW_LOCAL_TAG="v1.1.0" SHIP_FLOW_USER_LAYER="$USER_LAYER" bash scripts/check-update.sh --apply "$OLD_DIR"; then
+            echo "FAIL: expected SHIP_FLOW_BACKUP_DIR=$SKILLS_DIR to fail" >&2
+            exit 1
+          fi
+          if XDG_CACHE_HOME="$CACHE_DIR" SHIP_FLOW_BACKUP_DIR="$OLD_DIR/sub" SHIP_FLOW_LOCAL_TARBALL="$NEW_TAR" SHIP_FLOW_LOCAL_TAG="v1.1.0" SHIP_FLOW_USER_LAYER="$USER_LAYER" bash scripts/check-update.sh --apply "$OLD_DIR"; then
+            echo "FAIL: expected SHIP_FLOW_BACKUP_DIR=$OLD_DIR/sub to fail" >&2
+            exit 1
+          fi
+          test ! -e "$OLD_DIR/sub"
           echo "TWO_LAYER_APPLY_AND_ROLLBACK_OK"
 
       - name: YAML frontmatter & workflow validation
