@@ -21,8 +21,8 @@
 | 本仓库文件 | 上游源路径（`v1.2.1`） | 改编说明 |
 | :--- | :--- | :--- |
 | `references/code-review.md` | `engineering/skills/code-review/SKILL.md` | 已按 `ship-flow` 结构修改：绑定至 Wave 4 严格只读 `verifier-worker`、加入禁止主会话自审红线与跨平台降级标注、移除外部连接器占位符、重构为 `阻断`/`建议` 分表并增加 Mandate 退回列与复审/止损规则。 |
-| `references/debug.md` | `engineering/skills/debug/SKILL.md` | 已按 `ship-flow` 结构修改：按 `ship-flow` 的根因排查、失败止损与 Mandate 边界重新组织（随本仓库对应提交合入）。 |
-| `references/testing-strategy.md` | `engineering/skills/testing-strategy/SKILL.md` | 已按 `ship-flow` 结构修改：按 `ship-flow` 的 Plan 阶段测试要点、Hard Gates 与验证分层重新组织（随本仓库对应提交合入）。 |
+| `references/debug.md` | `engineering/skills/debug/SKILL.md` | 已按 `ship-flow` 结构修改：绑定止损触发条件、Mandate Worker 四步排障与 `verifier-worker` 只读复核分工、加入禁止主会话排障红线与跨平台降级标记、移除外部连接器占位符，对齐四段式止损报告与 `scripts/verify-gates.sh` 防复发护栏。 |
+| `references/testing-strategy.md` | `engineering/skills/testing-strategy/SKILL.md` | 已按 `ship-flow` 结构修改：绑定 Step 3 `Plan` 规划阶段、明确主会话仅规划不读代码及覆盖缺口交由只读 `verifier-worker` 盘点的分工、融入工单表「测试要点」列与实机 QA，并加入严禁删/跳/放宽计划测试的红线。 |
 
 ---
 

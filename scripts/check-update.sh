@@ -154,12 +154,14 @@ is_newer() {
 
 if [[ "$MODE" == "apply" ]]; then
   TARGET_DIR="$ARG"
-  if [[ "$TARGET_DIR" != "/" ]]; then
-    TARGET_DIR="${TARGET_DIR%/}"
-  fi
-  if [[ -z "$TARGET_DIR" || ! -f "${TARGET_DIR}/SKILL.md" ]]; then
+  if [[ -z "$TARGET_DIR" || ! -d "$TARGET_DIR" || ! -f "${TARGET_DIR}/SKILL.md" ]]; then
     echo "Error: target skill directory '${TARGET_DIR}' does not contain SKILL.md." >&2
     echo "Pass the installed skill folder explicitly: $(basename "$0") --apply /path/to/skills/ship-flow" >&2
+    exit 1
+  fi
+  TARGET_DIR="$(cd "$TARGET_DIR" && pwd -P)"
+  if [[ -z "$TARGET_DIR" || "$TARGET_DIR" == "/" ]]; then
+    echo "Error: refusing to update root or unresolvable target directory '${ARG}'." >&2
     exit 1
   fi
 
@@ -204,9 +206,24 @@ if [[ "$MODE" == "apply" ]]; then
   done
   chmod +x "${STAGE_DIR}/scripts/"*.sh 2>/dev/null || true
 
-  BACKUP_DIR="${TARGET_DIR}.bak-${CURRENT_VERSION}"
+  OLD_VERSION=""
+  if command -v python3 >/dev/null 2>&1; then
+    OLD_VERSION="$(TARGET_SKILL="${TARGET_DIR}/SKILL.md" python3 - <<'PY' 2>/dev/null || true
+import os, pathlib, re
+text = pathlib.Path(os.environ["TARGET_SKILL"]).read_text(encoding="utf-8", errors="replace")
+m = re.search(r"(?:（v|当前版本[：:]\s*`?v)(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)", text)
+if m:
+    print(m.group(1))
+PY
+)"
+  else
+    OLD_VERSION="$(grep -oE '（v[0-9]+\.[0-9]+\.[0-9]+|当前版本[：:] *`?v[0-9]+\.[0-9]+\.[0-9]+' "${TARGET_DIR}/SKILL.md" 2>/dev/null | head -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)"
+  fi
+  OLD_VERSION="${OLD_VERSION:-$CURRENT_VERSION}"
+
+  BACKUP_DIR="${TARGET_DIR}.bak-${OLD_VERSION}"
   if [[ -e "$BACKUP_DIR" ]]; then
-    BACKUP_DIR="${TARGET_DIR}.bak-${CURRENT_VERSION}-$(date +%Y%m%d%H%M%S)"
+    BACKUP_DIR="${TARGET_DIR}.bak-${OLD_VERSION}-$(date +%Y%m%d%H%M%S)"
   fi
 
   echo "Backing up current skill to ${BACKUP_DIR} ..."
@@ -232,7 +249,7 @@ if [[ "$MODE" == "apply" ]]; then
       cp -R "${STAGE_DIR}/${item}" "${TARGET_DIR}/${item}" || rollback
     fi
     SWAPPED_COUNT=$((SWAPPED_COUNT + 1))
-    if [[ "$SHIP_FLOW_SIMULATE_SWAP_FAILURE" == "1" && "$SWAPPED_COUNT" -eq 1 ]]; then
+    if [[ "$SHIP_FLOW_SIMULATE_SWAP_FAILURE" == "1" && "$SWAPPED_COUNT" -eq 3 ]]; then
       echo "Error: simulated swap failure after replacing ${item}." >&2
       rollback
     fi
@@ -251,6 +268,7 @@ if [[ "$MODE" == "apply" ]]; then
 import difflib
 import os
 import pathlib
+import posixpath
 import re
 
 backup_dir = os.environ["BACKUP_DIR"]
@@ -277,7 +295,7 @@ CONFIG_KEYS = {"remind_after_count", "remind_after_days"}
 FORBIDDEN_RULES = [
     (
         re.compile(
-            r"(直推\s*`?main`?|直接推(?:送)?\s*`?main`?|push\s+(?:directly\s+)?(?:to\s+)?`?main`?|force[\s-]?push|强制推送|重写.*历史|rewrite.*history|删除未合并分支)",
+            r"(直推\s*`?main`?|直接推(?:送)?\s*`?main`?|main.*直接推(?:送)?|push\s+(?:directly\s+)?(?:to\s+)?`?main`?|force[\s-]?push|强制推送|重写.*历史|rewrite.*history|删除未合并分支)",
             re.IGNORECASE,
         ),
         "Iron Rule 6 / Git safety (references/release-and-pulse.md §3)",
@@ -291,11 +309,14 @@ FORBIDDEN_RULES = [
         "Copyleft license ban (references/readme-and-privacy.md §1)",
     ),
     (
-        re.compile(r"(主会话.*(?:审查|排障))", re.IGNORECASE),
+        re.compile(r"(主会话.*(?:审查|排障)|coordinator.*(?:review|debug))", re.IGNORECASE),
         "Iron Rule 1: Control/Execution separation (SKILL.md §3)",
     ),
     (
-        re.compile(r"(跳过.*(?:门禁|硬门禁|审查|qa)|skip.*(?:gate|privacy|review))", re.IGNORECASE),
+        re.compile(
+            r"((?:跳过|取消|关闭).*(?:门禁|硬门禁|审查|qa)|(?:skip|bypass|disable).*(?:gate|privacy|review|test)|(?:取消|关闭).*测试)",
+            re.IGNORECASE,
+        ),
         "Hard Gates / Review & QA rules (SKILL.md §3)",
     ),
     (
@@ -322,9 +343,12 @@ def strip_all_outer_ticks(value: str) -> str:
 
 
 def normalize_rel_path(raw: str) -> str:
-    path_str = strip_all_outer_ticks(raw).replace("\\", "/")
-    path_str = re.sub(r"^\./+", "", path_str)
-    return path_str.strip()
+    path_str = strip_all_outer_ticks(raw).strip()
+    if not path_str or "\\" in path_str or path_str.startswith("/") or os.path.isabs(path_str):
+        return path_str
+    if any(p == ".." for p in path_str.split("/")):
+        return path_str
+    return posixpath.normpath(path_str)
 
 
 def parse_target(raw_target: str):
@@ -338,8 +362,12 @@ def parse_target(raw_target: str):
 def is_safe_rel_path(rel_path: str) -> bool:
     if not rel_path or rel_path.startswith("/") or "\\" in rel_path or os.path.isabs(rel_path):
         return False
-    parts = pathlib.PurePosixPath(rel_path).parts
-    if not parts or any(p == ".." for p in parts):
+    if any(p == ".." for p in rel_path.split("/")):
+        return False
+    norm = posixpath.normpath(rel_path)
+    if not norm or norm == "." or norm.startswith("/") or norm == ".." or norm.startswith("../"):
+        return False
+    if any(p == ".." for p in norm.split("/")):
         return False
     return True
 
@@ -361,6 +389,7 @@ def parse_user_layer(text: str):
     last_field = None
     in_fence = False
     fence_char = ""
+    fence_len = 0
 
     for raw_line in text.splitlines():
         line = raw_line.rstrip("\r")
@@ -372,9 +401,11 @@ def parse_user_layer(text: str):
             if not in_fence:
                 in_fence = True
                 fence_char = marker[0]
-            elif marker[0] == fence_char:
+                fence_len = len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len and stripped == marker:
                 in_fence = False
                 fence_char = ""
+                fence_len = 0
             if current is not None and last_field is not None:
                 current[last_field] = (current[last_field] + "\n" + line).strip()
             continue
@@ -460,7 +491,9 @@ def check_guardrails(rel_file: str, sec_spec: str, change_text: str):
             if reason not in reasons:
                 reasons.append(reason)
 
-    if rel_file == "SKILL.md" and (sec_num == "2" or sec_num.startswith("2.")):
+    if rel_file == "SKILL.md" and (
+        sec_num == "2" or sec_num.startswith("2.") or "防误触" in sec_spec or "降级" in sec_spec
+    ):
         if WATERFALL_WEAKEN_RE.search(change_text):
             wf_reason = "waterfall forced downgrade / confirmation guardrail (SKILL.md §2)"
             if wf_reason not in reasons:
@@ -488,6 +521,7 @@ def extract_section(base_dir: str, rel_file: str, sec_spec: str):
     headings = []
     in_fence = False
     fence_char = ""
+    fence_len = 0
     for idx, line in enumerate(raw_lines):
         stripped = line.strip()
         fence_match = re.match(r"^(`{3,}|~{3,})", stripped)
@@ -496,9 +530,11 @@ def extract_section(base_dir: str, rel_file: str, sec_spec: str):
             if not in_fence:
                 in_fence = True
                 fence_char = marker[0]
-            elif marker[0] == fence_char:
+                fence_len = len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len and stripped == marker:
                 in_fence = False
                 fence_char = ""
+                fence_len = 0
             continue
         if in_fence:
             continue
@@ -601,7 +637,7 @@ def main():
             print(f"    {dline}")
         if truncated:
             print(f"    ... ({len(diff_lines) - max_diff_lines} more diff lines truncated)")
-        print("  新写法可能比你的微调更好，要不要换？")
+        print("  新写法比你的微调更好，要不要换？")
         print("  1) 保留微调")
         print("  2) 改用新写法")
         print("  3) 合并成新的一条")
