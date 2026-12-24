@@ -8,7 +8,7 @@
 
 <br />
 
-[![Version](https://img.shields.io/badge/release-v1.0.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![Version](https://img.shields.io/badge/release-v1.1.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#quick-install-and-deployment)
@@ -127,11 +127,21 @@ bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # Pull, verify SKI
 
 Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_REPO=<owner>/<repo>` to point at your own fork.
 
+**Why two-layer updates matter**: `--apply` upgrades core trunk files and license notices while preserving your external user layer (`${XDG_CONFIG_HOME:-~/.config}/ship-flow/my-changes.md`, see [`references/personalization.md`](./references/personalization.md)), flagging only customized sections whose upstream text changed and hard-rejecting any rule that weakens safety guardrails.
+
 ---
 
 ## Recent Updates
 
-### v1.0.0 (Latest)
+### v1.1.0 (Latest)
+- **Release Date**: `2026-12-24`
+- **What's New**:
+  - **Wave 4 Diff Code Review** (`references/code-review.md`): read-only `verifier-worker` reviews `git diff main...HEAD` after Hard Gates (security, correctness, performance, maintainability) because green builds/tests alone miss semantic bugs; Coordinator is prohibited from reviewing directly.
+  - **Structured 4-Step Stop-Loss Debugging** (`references/debug.md`): Mandate Worker runs Reproduce → Isolate → Diagnose → Fix & Prevention on 2-attempt stop-loss (honest `未定位` when unproven, prevention guard added to `scripts/verify-gates.sh`), reviewed read-only by `verifier-worker`.
+  - **Testing Strategy in Step 3 `Plan`** (`references/testing-strategy.md`): adds `测试要点` / `Test Points` before `Hard Gate` in ticket tables so acceptance coverage is agreed upfront and Workers cannot delete, skip, or weaken planned tests.
+  - **Two-Layer Personalization & Apache-2.0 Compliance** (`references/personalization.md`, `LICENSES/Apache-2.0.txt`, `THIRD_PARTY_NOTICES.md`): separates core trunk from external `my-changes.md` with non-relaxable safety guardrails, updater conflict checks + CI tests, and full Apache-2.0 notices for the 3 adapted checklists.
+
+### v1.0.0
 - **Release Date**: `2026-12-20`
 - **What's New**:
   - **Initial Public Release**: standalone 19-file cross-platform skill (`SKILL.md`, `CHANGELOG.md`, 6 on-demand `references/`, 4 `scripts/`, 7 `assets/`).
@@ -143,7 +153,7 @@ Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_RE
 ---
 
 <details>
-<summary><strong>📦 Technical Appendix — Complete Package Structure (19 Skill Files + Repo Files)</strong></summary>
+<summary><strong>📦 Technical Appendix — Complete Package Structure (25 Skill Files + Repo Files)</strong></summary>
 
 <br />
 
@@ -151,11 +161,17 @@ Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_RE
 ship-flow/
 ├── SKILL.md                              # Master router, core ironclad rules, dual modes & built-in Grill→Plan→Goal
 ├── CHANGELOG.md                          # Semantic version release notes
+├── THIRD_PARTY_NOTICES.md                # Apache-2.0 attribution, modification & non-endorsement notices
+├── LICENSES/Apache-2.0.txt               # Full Apache License 2.0 text for adapted engineering checklists
 ├── references/                           # On-demand modular playbooks (token-efficient)
 │   ├── reuse-and-screening.md            # Dual-level reuse scan & 5-point anti-AI-slop gate
 │   ├── adopt-existing.md                 # 5-step non-destructive brownfield adoption
 │   ├── agent-roles.md                    # Control/Execution separation, mandates, waves & pitfalls
-│   ├── ticket-and-gates.md               # 0→1 vertical slice, Recoverable State, Hard Gates & QA
+│   ├── ticket-and-gates.md               # 0→1 vertical slice, Recoverable State, Hard Gates, review & stop-loss
+│   ├── testing-strategy.md               # Step 3 Plan testing pyramid, module matrix & ticket test points (Apache-2.0 adapted)
+│   ├── code-review.md                    # Wave 4 read-only verifier-worker 4D diff review (Apache-2.0 adapted)
+│   ├── debug.md                          # Stop-loss 4-step debugging & 4-section report (Apache-2.0 adapted)
+│   ├── personalization.md                # Two-layer user tweaks, guardrails, reminders & conflict merging
 │   ├── readme-and-privacy.md             # Privacy/EXIF/license audit, README spec & Visual Craft Pass
 │   └── release-and-pulse.md              # Git/GitHub governance, Tauri v2 desktop & weekly Cron pulse
 ├── scripts/
@@ -180,11 +196,11 @@ ship-flow/
 
 ## Acknowledgments
 
-Conceptual inspiration for brainstorming, spec-driven planning, and engineering review checklists is gratefully credited to these open-source **MIT** projects: [obra/superpowers](https://github.com/obra/superpowers), [github/spec-kit](https://github.com/github/spec-kit), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), and [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec). `ship-flow` is independently authored from scratch with zero copied code.
+Conceptual inspiration for brainstorming, spec-driven planning, and engineering review checklists is gratefully credited to these open-source **MIT** projects: [obra/superpowers](https://github.com/obra/superpowers), [github/spec-kit](https://github.com/github/spec-kit), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), and [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec). The core `ship-flow` workflow is independently authored; three engineering checklists (`references/code-review.md`, `references/debug.md`, and `references/testing-strategy.md`) are adapted to `ship-flow` structure from [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) (`engineering` plugin `v1.2.1`, **Apache-2.0**, Original Author: Anthropic) — see [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md). No endorsement by Anthropic is implied.
 
 ## License
 
-[MIT](./LICENSE) © 2026 fabioLiang
+Core workflow: [MIT](./LICENSE) © 2026 fabioLiang. Three adapted checklists (`code-review.md`, `debug.md`, `testing-strategy.md`): [Apache-2.0](./LICENSES/Apache-2.0.txt) (see [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)).
 
 ---
 

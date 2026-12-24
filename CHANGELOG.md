@@ -2,6 +2,29 @@
 
 All notable changes to `ship-flow` are documented in this file following Semantic Versioning.
 
+## [1.1.0] — 2026-12-24
+
+### Added
+- **Wave 4 Diff Code Review** (`references/code-review.md`, integrated into `references/agent-roles.md`, `references/ticket-and-gates.md §3.5`, and `SKILL.md` Iron Rule 5 / P2):
+  - **Why**: Hard Gates only prove code compiles and existing tests pass—not that code is free of security flaws, race conditions, missing edge cases, or swallowed errors.
+  - Strictly executed by read-only `verifier-worker` after Hard Gates (`git diff main...HEAD`); Coordinator is explicitly barred from reviewing code directly even if asked (protects decision context and Iron Rule 1).
+- **4-Step Structured Debugging on Stop-Loss** (`references/debug.md`, integrated into `references/ticket-and-gates.md §5` and `SKILL.md` auto-reset / P2):
+  - **Why**: Requiring ad-hoc notes on stop-loss often invites blind retries or symptom-only patches. A fixed Reproduce → Isolate → Diagnose → Fix & Prevention flow forces root-cause evidence (or honest `未定位`) and feeds regression tests + guards back into `scripts/verify-gates.sh`.
+  - Owned Mandate Worker executes debugging and writes the 4-section stop-loss report; `verifier-worker` read-only verifies root cause; Coordinator is barred from debugging directly.
+- **Testing Strategy in Step 3 `Plan`** (`references/testing-strategy.md`, integrated into `SKILL.md §2 Step 3`, `references/ticket-and-gates.md`, and `assets/tickets.template.md`):
+  - **Why**: A command in `Hard Gate` (e.g., `pnpm test`) does not define *what* must be verified. Defining concrete `测试要点` / `Test Points` during `Plan` prevents shrinking coverage later and aligns acceptance criteria before coding starts.
+  - Only lens allowed directly by Coordinator during `Plan` (no code reading; coverage-gap audits go to read-only `verifier-worker`). Adds explicit prohibition against deleting/skipping/weakening planned tests.
+- **Two-Layer Personalization & Safe Update Merging** (`references/personalization.md`, `SKILL.md §0`, `scripts/check-update.sh`, `.github/workflows/ci.yml`):
+  - **Why**: Separating core trunk updates from user tweaks (`${XDG_CONFIG_HOME:-~/.config}/ship-flow/my-changes.md`, overridable via `SHIP_FLOW_USER_LAYER`) prevents upgrades from wiping habits or leaking preferences into public repos, and eliminates guessing during conflict resolution.
+  - Enforces non-relaxable safety guardrails (hard-reject even if marked `已采纳`), `观察中`/`已采纳` gating, default 5-count / 14-day batch reminders, section-level conflict diff checks in `--apply` without modifying `my-changes.md`, and CI self-tests for the updater.
+- **Apache-2.0 Third-Party Compliance Foundation** (`LICENSES/Apache-2.0.txt`, `THIRD_PARTY_NOTICES.md`):
+  - **Why**: Properly fulfill Apache-2.0 §4 & §6 obligations and keep MIT core boundaries distinct from derivative checklists.
+  - Adapted `code-review.md`, `debug.md`, and `testing-strategy.md` from `anthropics/knowledge-work-plugins` (`engineering` plugin `v1.2.1`, Original Author: Anthropic, Apache-2.0). Upstream had no `NOTICE` file as of `2026-12-20`; no Anthropic endorsement is implied.
+
+### Changed
+- **Updated `SKILL.md` §6 Acknowledgments & Release Docs**: Replaced the former "zero copied code" statement with accurate MIT core vs. Apache-2.0 adapted checklist disclosures across `SKILL.md`, `README.md`, and `README.zh-CN.md`.
+- **Unchanged by design**: `assets/dashboard.template.html` and all `Recoverable Project State` table fields remain intentionally untouched in `v1.1.0`.
+
 ## [1.0.0] — 2026-12-20
 
 ### Added

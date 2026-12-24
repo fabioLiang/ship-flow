@@ -3,7 +3,7 @@ name: ship-flow
 description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-to-Ship & Brownfield Multi-Agent Workflow）。独立自包含、跨平台兼容（Antigravity / Claude Code / Codex），内置新手/老手双上手模式、原生 Grill→Plan→Goal 流程（无需平台斜杠指令）、GitHub 与主流开源/软件发布平台高质复用及反 AI-Slop 筛查、Control/Execution 严格分离、互斥目录并行、gate/Agile 与 waterfall 双模式状态机、Hard Gates 与实机 QA、全库隐私/合规审计、画廊级双语 README 与两段式审美精修轮、完整 Git/GitHub 治理、Tauri v2 跨平台桌面端打包、每周 Cron 巡检、交互式节点看板与 7 天版本更新检查。触发词：ship-flow、从零搭项目、接入现有项目、多 agent 工作流、开启新里程碑、agile、敏捷、waterfall、全自动瀑布、切回 gate、看看板、审美精修、检查 ship-flow 更新、start from scratch、adopt existing repo、visual craft pass、show dashboard、check ship-flow update。
 ---
 
-# ship-flow — 通用全周期多 Agent 开发与发布工作流（v1.0.0）
+# ship-flow — 通用全周期多 Agent 开发与发布工作流（v1.1.0）
 
 一套独立自包含、跨平台兼容（Antigravity / Claude Code / Codex）、经过全栈多里程碑实战验证的**可恢复、低冲突、高复用** AI 研发工作流。适用于任何项目类型（Web、工具、跨平台桌面客户端、CLI、后端服务），同时覆盖**从零新建（0→1）**与**半途存量接入（Brownfield）**。
 
@@ -11,12 +11,12 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
 
 ## 0. 版本、7 天更新检查与安全拉取升级
 
-- 当前版本：`v1.0.0`（见 [CHANGELOG.md](./CHANGELOG.md)），默认发布仓库：`fabioLiang/ship-flow`（可通过 `SHIP_FLOW_REPO` 覆盖，设 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭）。
+- 当前版本：`v1.1.0`（见 [CHANGELOG.md](./CHANGELOG.md)），默认发布仓库：`fabioLiang/ship-flow`（可通过 `SHIP_FLOW_REPO` 覆盖，设 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭）。
 - **跨平台检查方式**（默认每 7 天最多检查一次；离线或失败时静默跳过，绝不打断干活）：
   - **本地目录安装（Claude Code / Codex 等）**：运行 `bash <skill_dir>/scripts/check-update.sh`（`<skill_dir>` 为本 Skill 所在目录，**不是**用户当前项目目录）。
   - **托管 Skill 环境（如 Antigravity）**：读取本 Skill 的 `scripts/check-update.sh` 逻辑，按 `~/.cache/ship-flow-update-check` 与 `~/.cache/ship-flow-skipped-version` 通过 `gh api repos/${SHIP_FLOW_REPO:-fabioLiang/ship-flow}/releases/latest` 或 `curl` 检查最新版本。
 - **发现新版：先提示、绝不偷偷覆盖**：
-  > 发现 `ship-flow` 新版本 `vX.Y.Z`（当前 `v1.0.0`），更新摘要：<3–5 条要点>  
+  > 发现 `ship-flow` 新版本 `vX.Y.Z`（当前 `v1.1.0`），更新摘要：<3–5 条要点>  
   > 是否更新？（回「**更新**」/「**暂不**」/「**跳过此版本**」）
 - **完整四指令**：
   - 手动立刻检查：`bash <skill_dir>/scripts/check-update.sh --force`（用户说「检查 ship-flow 更新」时触发）。
@@ -24,6 +24,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
   - 授权拉取并安全安装（**仅在用户明确回复「更新」后执行**）：
     - 本地目录版：`bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>`（拉取 Release 包到临时目录 → 校验存在合法 `SKILL.md` → 备份旧版到 `.bak-<old_ver>` → 替换，失败自动回滚）。
     - 托管 Skill 版：下载最新 Release 压缩包至临时目录，校验 `SKILL.md` 与目录完整性后重新调用平台保存/覆盖接口。
+- **双层个性化与安全合并**（详见 [personalization.md](./references/personalization.md)）：之所以把作者主干与使用者习惯拆成两层，是为了升级时确定性区分来源、避免覆盖丢习惯或靠模型猜。启动时先读主干、再读 Skill 目录外的 `${XDG_CONFIG_HOME:-~/.config}/ship-flow/my-changes.md`（可由 `SHIP_FLOW_USER_LAYER` 覆盖；托管环境写不了默认目录时须先问用户存哪），**仅生效 `已采纳` 条目**；受保护的安全护栏（六条铁律、`waterfall` 红线、隐私/Git 安全）严禁微调放宽，遇冲突必拒收并说明原因；未确认习惯记为 `观察中`（默认累计 5 次或满 14 天批量提醒，可调）；更新时保留使用者层并对涉变微调章节逐条询问合并。
 
 ---
 
