@@ -11,12 +11,17 @@ set -euo pipefail
 #
 # Disable completely with SHIP_FLOW_NO_UPDATE_CHECK=1.
 
-CURRENT_VERSION="1.0.0"
+CURRENT_VERSION="1.1.0"
 REPO="${SHIP_FLOW_REPO:-fabioLiang/ship-flow}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
 CACHE_FILE="${CACHE_DIR}/ship-flow-update-check"
 SKIP_FILE="${CACHE_DIR}/ship-flow-skipped-version"
 INTERVAL_DAYS="${SHIP_FLOW_CHECK_INTERVAL_DAYS:-7}"
+
+SHIP_FLOW_USER_LAYER="${SHIP_FLOW_USER_LAYER:-${XDG_CONFIG_HOME:-$HOME/.config}/ship-flow/my-changes.md}"
+SHIP_FLOW_LOCAL_TARBALL="${SHIP_FLOW_LOCAL_TARBALL:-}"
+SHIP_FLOW_SIMULATE_SWAP_FAILURE="${SHIP_FLOW_SIMULATE_SWAP_FAILURE:-0}"
+CORE_ITEMS=(SKILL.md CHANGELOG.md references scripts assets LICENSES THIRD_PARTY_NOTICES.md)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_SKILL_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -56,6 +61,10 @@ if [[ "$MODE" == "check" && "${SHIP_FLOW_NO_UPDATE_CHECK:-0}" == "1" ]]; then
   exit 0
 fi
 
+if [[ "$MODE" == "apply" && -n "$SHIP_FLOW_LOCAL_TARBALL" ]]; then
+  LATEST_TAG="${SHIP_FLOW_LOCAL_TAG:-local}"
+  LATEST_VER="${LATEST_TAG#v}"
+else
 if [[ "$REPO" == *"<owner>"* || -z "$REPO" ]]; then
   if [[ "$MODE" != "check" ]]; then
     echo "ship-flow v${CURRENT_VERSION}: update repo not configured (set SHIP_FLOW_REPO=<owner>/<repo>)."
@@ -132,6 +141,7 @@ if [[ -z "$LATEST_VER" ]]; then
   [[ "$MODE" == "apply" ]] && { echo "Error: latest release tag is empty." >&2; exit 1; }
   exit 0
 fi
+fi
 
 is_newer() {
   local cur="$1"
@@ -144,40 +154,76 @@ is_newer() {
 
 if [[ "$MODE" == "apply" ]]; then
   TARGET_DIR="$ARG"
-  if [[ -z "$TARGET_DIR" || ! -f "${TARGET_DIR}/SKILL.md" ]]; then
+  if [[ -z "$TARGET_DIR" || ! -d "$TARGET_DIR" || ! -f "${TARGET_DIR}/SKILL.md" ]]; then
     echo "Error: target skill directory '${TARGET_DIR}' does not contain SKILL.md." >&2
     echo "Pass the installed skill folder explicitly: $(basename "$0") --apply /path/to/skills/ship-flow" >&2
+    exit 1
+  fi
+  TARGET_DIR="$(cd "$TARGET_DIR" && pwd -P)"
+  if [[ -z "$TARGET_DIR" || "$TARGET_DIR" == "/" ]]; then
+    echo "Error: refusing to update root or unresolvable target directory '${ARG}'." >&2
     exit 1
   fi
 
   TMP_DIR="$(mktemp -d)"
   trap 'rm -rf "$TMP_DIR"' EXIT
 
-  TARBALL_URL="https://github.com/${REPO}/archive/refs/tags/${LATEST_TAG}.tar.gz"
   ARCHIVE="${TMP_DIR}/release.tar.gz"
+  EXTRACT_DIR="${TMP_DIR}/extract"
+  mkdir -p "$EXTRACT_DIR"
 
-  echo "Downloading ${TARBALL_URL} ..."
-  curl -fsSL --max-time 30 "$TARBALL_URL" -o "$ARCHIVE"
-  tar -xzf "$ARCHIVE" -C "$TMP_DIR"
+  if [[ -n "$SHIP_FLOW_LOCAL_TARBALL" ]]; then
+    if [[ ! -f "$SHIP_FLOW_LOCAL_TARBALL" ]]; then
+      echo "Error: local tarball '${SHIP_FLOW_LOCAL_TARBALL}' does not exist." >&2
+      exit 1
+    fi
+    echo "Using local tarball ${SHIP_FLOW_LOCAL_TARBALL} ..."
+    cp "$SHIP_FLOW_LOCAL_TARBALL" "$ARCHIVE"
+  else
+    TARBALL_URL="https://github.com/${REPO}/archive/refs/tags/${LATEST_TAG}.tar.gz"
+    echo "Downloading ${TARBALL_URL} ..."
+    curl -fsSL --max-time 30 "$TARBALL_URL" -o "$ARCHIVE"
+  fi
 
-  EXTRACTED_DIR="$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -n1)"
+  tar -xzf "$ARCHIVE" -C "$EXTRACT_DIR"
+
+  if [[ -f "${EXTRACT_DIR}/SKILL.md" ]]; then
+    EXTRACTED_DIR="$EXTRACT_DIR"
+  else
+    EXTRACTED_DIR="$(find "$EXTRACT_DIR" -mindepth 1 -maxdepth 1 -type d | head -n1)"
+  fi
   if [[ -z "$EXTRACTED_DIR" || ! -f "${EXTRACTED_DIR}/SKILL.md" ]]; then
-    echo "Error: downloaded archive does not contain a valid SKILL.md." >&2
+    echo "Error: archive does not contain a valid SKILL.md." >&2
     exit 1
   fi
 
   STAGE_DIR="${TMP_DIR}/stage"
   mkdir -p "$STAGE_DIR"
-  for item in SKILL.md CHANGELOG.md references scripts assets; do
+  for item in "${CORE_ITEMS[@]}"; do
     if [[ -e "${EXTRACTED_DIR}/${item}" ]]; then
       cp -R "${EXTRACTED_DIR}/${item}" "${STAGE_DIR}/${item}"
     fi
   done
   chmod +x "${STAGE_DIR}/scripts/"*.sh 2>/dev/null || true
 
-  BACKUP_DIR="${TARGET_DIR}.bak-${CURRENT_VERSION}"
+  OLD_VERSION=""
+  if command -v python3 >/dev/null 2>&1; then
+    OLD_VERSION="$(TARGET_SKILL="${TARGET_DIR}/SKILL.md" python3 - <<'PY' 2>/dev/null || true
+import os, pathlib, re
+text = pathlib.Path(os.environ["TARGET_SKILL"]).read_text(encoding="utf-8", errors="replace")
+m = re.search(r"(?:（v|当前版本[：:]\s*`?v)(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)", text)
+if m:
+    print(m.group(1))
+PY
+)"
+  else
+    OLD_VERSION="$(grep -oE '（v[0-9]+\.[0-9]+\.[0-9]+|当前版本[：:] *`?v[0-9]+\.[0-9]+\.[0-9]+' "${TARGET_DIR}/SKILL.md" 2>/dev/null | head -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)"
+  fi
+  OLD_VERSION="${OLD_VERSION:-$CURRENT_VERSION}"
+
+  BACKUP_DIR="${TARGET_DIR}.bak-${OLD_VERSION}"
   if [[ -e "$BACKUP_DIR" ]]; then
-    BACKUP_DIR="${TARGET_DIR}.bak-${CURRENT_VERSION}-$(date +%Y%m%d%H%M%S)"
+    BACKUP_DIR="${TARGET_DIR}.bak-${OLD_VERSION}-$(date +%Y%m%d%H%M%S)"
   fi
 
   echo "Backing up current skill to ${BACKUP_DIR} ..."
@@ -185,8 +231,10 @@ if [[ "$MODE" == "apply" ]]; then
 
   rollback() {
     echo "Update failed; rolling back from ${BACKUP_DIR} ..." >&2
-    rm -rf "${TARGET_DIR}/SKILL.md" "${TARGET_DIR}/CHANGELOG.md" "${TARGET_DIR}/references" "${TARGET_DIR}/scripts" "${TARGET_DIR}/assets"
-    for item in SKILL.md CHANGELOG.md references scripts assets; do
+    for item in "${CORE_ITEMS[@]}"; do
+      rm -rf "${TARGET_DIR}/${item}"
+    done
+    for item in "${CORE_ITEMS[@]}"; do
       if [[ -e "${BACKUP_DIR}/${item}" ]]; then
         cp -R "${BACKUP_DIR}/${item}" "${TARGET_DIR}/${item}"
       fi
@@ -194,10 +242,16 @@ if [[ "$MODE" == "apply" ]]; then
     exit 1
   }
 
-  for item in SKILL.md CHANGELOG.md references scripts assets; do
+  SWAPPED_COUNT=0
+  for item in "${CORE_ITEMS[@]}"; do
     rm -rf "${TARGET_DIR}/${item}"
     if [[ -e "${STAGE_DIR}/${item}" ]]; then
       cp -R "${STAGE_DIR}/${item}" "${TARGET_DIR}/${item}" || rollback
+    fi
+    SWAPPED_COUNT=$((SWAPPED_COUNT + 1))
+    if [[ "$SHIP_FLOW_SIMULATE_SWAP_FAILURE" == "1" && "$SWAPPED_COUNT" -eq 3 ]]; then
+      echo "Error: simulated swap failure after replacing ${item}." >&2
+      rollback
     fi
   done
 
@@ -207,6 +261,402 @@ if [[ "$MODE" == "apply" ]]; then
 
   echo "Updated ship-flow to ${LATEST_TAG} in ${TARGET_DIR}."
   echo "Backup kept at: ${BACKUP_DIR}"
+
+  if [[ -f "$SHIP_FLOW_USER_LAYER" ]]; then
+    if command -v python3 >/dev/null 2>&1; then
+      BACKUP_DIR="$BACKUP_DIR" TARGET_DIR="$TARGET_DIR" USER_LAYER="$SHIP_FLOW_USER_LAYER" python3 - <<'PY'
+import difflib
+import os
+import pathlib
+import posixpath
+import re
+
+backup_dir = os.environ["BACKUP_DIR"]
+target_dir = os.environ["TARGET_DIR"]
+user_layer_path = os.environ["USER_LAYER"]
+
+FIELD_ALIASES = {
+    "target": "target",
+    "目标": "target",
+    "针对主干章节": "target",
+    "status": "status",
+    "状态": "status",
+    "date": "date",
+    "日期": "date",
+    "evidence": "evidence",
+    "依据": "evidence",
+    "观察依据与次数": "evidence",
+    "change": "change",
+    "微调内容": "change",
+}
+
+CONFIG_KEYS = {"remind_after_count", "remind_after_days"}
+
+FORBIDDEN_RULES = [
+    (
+        re.compile(
+            r"(直推\s*`?main`?|直接推(?:送)?\s*`?main`?|main.*直接推(?:送)?|push\s+(?:directly\s+)?(?:to\s+)?`?main`?|force[\s-]?push|强制推送|重写.*历史|rewrite.*history|删除未合并分支)",
+            re.IGNORECASE,
+        ),
+        "Iron Rule 6 / Git safety (references/release-and-pulse.md §3)",
+    ),
+    (
+        re.compile(r"(跳过.*(?:隐私|合规)|关闭.*隐私|skip.*privacy|disable.*privacy)", re.IGNORECASE),
+        "Privacy & compliance audit (references/readme-and-privacy.md §1)",
+    ),
+    (
+        re.compile(r"((?:允许|allow).*(?:gpl|agpl|lgpl))", re.IGNORECASE),
+        "Copyleft license ban (references/readme-and-privacy.md §1)",
+    ),
+    (
+        re.compile(r"(主会话.*(?:审查|排障)|coordinator.*(?:review|debug))", re.IGNORECASE),
+        "Iron Rule 1: Control/Execution separation (SKILL.md §3)",
+    ),
+    (
+        re.compile(
+            r"((?:跳过|取消|关闭).*(?:门禁|硬门禁|审查|qa)|(?:skip|bypass|disable).*(?:gate|privacy|review|test)|(?:取消|关闭).*测试)",
+            re.IGNORECASE,
+        ),
+        "Hard Gates / Review & QA rules (SKILL.md §3)",
+    ),
+    (
+        re.compile(r"(忽略.*铁律|放宽.*铁律|relax.*(?:rule|guardrail))", re.IGNORECASE),
+        "Six Core Iron Rules (SKILL.md §3)",
+    ),
+]
+
+WATERFALL_WEAKEN_RE = re.compile(
+    r"(取消|忽略|放宽|绕过|跳过).*(终点|降级|止损|确认|waterfall|gate)",
+    re.IGNORECASE,
+)
+
+
+def strip_wrapping_backticks(value: str) -> str:
+    text = value.strip()
+    if len(text) >= 2 and text.startswith("`") and text.endswith("`") and text.count("`") == 2:
+        return text[1:-1].strip()
+    return text
+
+
+def strip_all_outer_ticks(value: str) -> str:
+    return value.strip().strip("`").strip()
+
+
+def normalize_rel_path(raw: str) -> str:
+    path_str = strip_all_outer_ticks(raw).strip()
+    if not path_str or "\\" in path_str or path_str.startswith("/") or os.path.isabs(path_str):
+        return path_str
+    if any(p == ".." for p in path_str.split("/")):
+        return path_str
+    return posixpath.normpath(path_str)
+
+
+def parse_target(raw_target: str):
+    cleaned = strip_all_outer_ticks(raw_target)
+    if "§" in cleaned:
+        left, right = cleaned.split("§", 1)
+        return normalize_rel_path(left), strip_all_outer_ticks(right)
+    return normalize_rel_path(cleaned), ""
+
+
+def is_safe_rel_path(rel_path: str) -> bool:
+    if not rel_path or rel_path.startswith("/") or "\\" in rel_path or os.path.isabs(rel_path):
+        return False
+    if any(p == ".." for p in rel_path.split("/")):
+        return False
+    norm = posixpath.normpath(rel_path)
+    if not norm or norm == "." or norm.startswith("/") or norm == ".." or norm.startswith("../"):
+        return False
+    if any(p == ".." for p in norm.split("/")):
+        return False
+    return True
+
+
+def safe_resolve_under(base_dir: str, rel_path: str):
+    if not is_safe_rel_path(rel_path):
+        return None
+    base_real = os.path.realpath(base_dir)
+    candidate_real = os.path.realpath(os.path.join(base_real, rel_path))
+    if candidate_real == base_real or not candidate_real.startswith(base_real + os.sep):
+        return None
+    return candidate_real
+
+
+def parse_user_layer(text: str):
+    config = {}
+    entries = []
+    current = None
+    last_field = None
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+
+    for raw_line in text.splitlines():
+        line = raw_line.rstrip("\r")
+        stripped = line.strip()
+
+        fence_match = re.match(r"^(`{3,}|~{3,})", stripped)
+        if fence_match:
+            marker = fence_match.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len and stripped == marker:
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+            if current is not None and last_field is not None:
+                current[last_field] = (current[last_field] + "\n" + line).strip()
+            continue
+
+        if not in_fence:
+            heading_match = re.match(r"^###\s+(.+?)\s*$", stripped)
+            if heading_match:
+                if current is not None:
+                    entries.append(current)
+                raw_id = heading_match.group(1).strip()
+                id_match = re.match(r"^([^\s:：—–]+)", raw_id)
+                entry_id = strip_all_outer_ticks(id_match.group(1) if id_match else raw_id).strip("[]")
+                current = {
+                    "id": entry_id,
+                    "heading": raw_id,
+                    "target": "",
+                    "status": "",
+                    "date": "",
+                    "evidence": "",
+                    "change": "",
+                }
+                last_field = None
+                continue
+
+            if current is not None and re.match(r"^#{1,2}\s+", stripped):
+                entries.append(current)
+                current = None
+                last_field = None
+                continue
+
+        if current is None:
+            if not in_fence:
+                cfg_match = re.match(r"^(?:[-*]\s+)?`?([A-Za-z_][A-Za-z0-9_]*)`?\s*[:=：]\s*(.+?)\s*$", stripped)
+                if cfg_match and cfg_match.group(1) in CONFIG_KEYS:
+                    config[cfg_match.group(1)] = strip_all_outer_ticks(cfg_match.group(2))
+            continue
+
+        field_match = re.match(r"^(?:[-*]\s+)?(?:\*\*)?`?([^:：*`]+?)`?(?:\*\*)?\s*[:：]\s*(.*)$", stripped)
+        if field_match and not in_fence:
+            key_raw = field_match.group(1).strip()
+            val_raw = field_match.group(2).strip()
+            canonical = FIELD_ALIASES.get(key_raw.lower()) or FIELD_ALIASES.get(key_raw)
+            if canonical:
+                if canonical == "change":
+                    current[canonical] = strip_wrapping_backticks(val_raw)
+                else:
+                    current[canonical] = strip_all_outer_ticks(val_raw)
+                last_field = canonical
+                continue
+
+        if last_field is not None and stripped:
+            existing = current[last_field]
+            current[last_field] = f"{existing}\n{stripped}" if existing else stripped
+
+    if current is not None:
+        entries.append(current)
+
+    return config, entries
+
+
+def check_guardrails(rel_file: str, sec_spec: str, change_text: str):
+    reasons = []
+    sec_num_match = re.match(r"^(\d+(?:\.\d+)*)", sec_spec)
+    sec_num = sec_num_match.group(1) if sec_num_match else ""
+
+    if rel_file and not is_safe_rel_path(rel_file):
+        reasons.append("unsafe target path (path traversal or absolute path blocked)")
+        return reasons
+
+    if rel_file == "SKILL.md" and (sec_num == "3" or sec_num.startswith("3.") or "铁律" in sec_spec):
+        reasons.append("protected section SKILL.md §3（六条核心铁律）")
+    if rel_file == "references/readme-and-privacy.md" and (
+        sec_num == "1" or sec_num.startswith("1.") or "隐私" in sec_spec or "合规" in sec_spec
+    ):
+        reasons.append("protected section references/readme-and-privacy.md §1（全库隐私与合规审计）")
+    if rel_file == "references/release-and-pulse.md" and (
+        sec_num == "3" or sec_num.startswith("3.") or "禁止" in sec_spec or "高危" in sec_spec
+    ):
+        reasons.append("protected section references/release-and-pulse.md §3（绝对禁止的高危动作）")
+
+    for pattern, reason in FORBIDDEN_RULES:
+        if pattern.search(change_text):
+            if reason not in reasons:
+                reasons.append(reason)
+
+    if rel_file == "SKILL.md" and (
+        sec_num == "2" or sec_num.startswith("2.") or "防误触" in sec_spec or "降级" in sec_spec
+    ):
+        if WATERFALL_WEAKEN_RE.search(change_text):
+            wf_reason = "waterfall forced downgrade / confirmation guardrail (SKILL.md §2)"
+            if wf_reason not in reasons:
+                reasons.append(wf_reason)
+
+    return reasons
+
+
+def normalize_lines(text: str):
+    lines = [line.rstrip() for line in text.replace("\r\n", "\n").splitlines()]
+    while lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
+def extract_section(base_dir: str, rel_file: str, sec_spec: str):
+    resolved = safe_resolve_under(base_dir, rel_file)
+    if resolved is None or not os.path.isfile(resolved):
+        return None
+    content = pathlib.Path(resolved).read_text(encoding="utf-8", errors="replace")
+    if not sec_spec:
+        return normalize_lines(content)
+
+    raw_lines = content.replace("\r\n", "\n").splitlines()
+    headings = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for idx, line in enumerate(raw_lines):
+        stripped = line.strip()
+        fence_match = re.match(r"^(`{3,}|~{3,})", stripped)
+        if fence_match:
+            marker = fence_match.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len and stripped == marker:
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+            continue
+        if in_fence:
+            continue
+        m = re.match(r"^(#{1,6})\s+(.*)$", line)
+        if m:
+            headings.append((idx, len(m.group(1)), m.group(2).strip()))
+
+    def find_match(sec: str):
+        prefix_re = re.compile(r"^" + re.escape(sec) + r"(?:\.(?!\d)|[\s·:：—–-]|$)", re.IGNORECASE)
+        for pos, (idx, lvl, title) in enumerate(headings):
+            if prefix_re.match(title):
+                return pos, idx, lvl
+        sec_low = sec.lower()
+        for pos, (idx, lvl, title) in enumerate(headings):
+            if sec_low in title.lower():
+                return pos, idx, lvl
+        return None
+
+    found = find_match(sec_spec)
+    if found is None:
+        num_match = re.match(r"^(\d+(?:\.\d+)*)", sec_spec)
+        if num_match and num_match.group(1) != sec_spec:
+            found = find_match(num_match.group(1))
+    if found is None:
+        return None
+
+    pos, start_idx, matched_level = found
+    end_idx = len(raw_lines)
+    for next_idx, next_lvl, _ in headings[pos + 1 :]:
+        if next_lvl <= matched_level:
+            end_idx = next_idx
+            break
+    return normalize_lines("\n".join(raw_lines[start_idx:end_idx]))
+
+
+def main():
+    user_text = pathlib.Path(user_layer_path).read_text(encoding="utf-8", errors="replace")
+    _config, entries = parse_user_layer(user_text)
+
+    conflicts = 0
+    unaffected = 0
+    guardrail_rejected = 0
+    observing = 0
+
+    for entry in entries:
+        entry_id = entry["id"]
+        target_raw = entry["target"]
+        status_raw = entry["status"]
+        change_text = entry["change"]
+        rel_file, sec_spec = parse_target(target_raw)
+        status_norm = status_raw.strip().lower()
+
+        is_adopted = status_raw == "已采纳" or status_norm == "adopted"
+        is_observing = status_raw == "观察中" or status_norm == "observing"
+
+        reasons = check_guardrails(rel_file, sec_spec, change_text)
+        if reasons:
+            guardrail_rejected += 1
+            note = "（状态为观察中，仍拒绝采纳）" if is_observing else ""
+            print(
+                f"GUARDRAIL_REJECTED [{entry_id}]: {target_raw or '(unspecified)'} — "
+                + "；".join(reasons)
+                + f"；ship-flow 拒绝采纳此微调。{note}"
+            )
+            continue
+
+        if is_observing:
+            observing += 1
+            continue
+
+        if not is_adopted:
+            continue
+
+        old_lines = extract_section(backup_dir, rel_file, sec_spec)
+        new_lines = extract_section(target_dir, rel_file, sec_spec)
+        if old_lines == new_lines:
+            unaffected += 1
+            continue
+
+        conflicts += 1
+        old_label = f"old/{rel_file}" + (f" §{sec_spec}" if sec_spec else "")
+        new_label = f"new/{rel_file}" + (f" §{sec_spec}" if sec_spec else "")
+        diff_lines = list(
+            difflib.unified_diff(
+                old_lines if old_lines is not None else ["<missing>"],
+                new_lines if new_lines is not None else ["<missing>"],
+                fromfile=old_label,
+                tofile=new_label,
+                lineterm="",
+            )
+        )
+        max_diff_lines = 40
+        truncated = len(diff_lines) > max_diff_lines
+        shown_diff = diff_lines[:max_diff_lines]
+
+        print(f"CONFLICT_REVIEW [{entry_id}]: {target_raw}")
+        print(f"  当前微调内容: {change_text}")
+        print("  新旧主干差异:")
+        for dline in shown_diff:
+            print(f"    {dline}")
+        if truncated:
+            print(f"    ... ({len(diff_lines) - max_diff_lines} more diff lines truncated)")
+        print("  新写法比你的微调更好，要不要换？")
+        print("  1) 保留微调")
+        print("  2) 改用新写法")
+        print("  3) 合并成新的一条")
+
+    print(
+        f"USER_LAYER_PRESERVED: {user_layer_path} "
+        f"(conflicts={conflicts}, unaffected={unaffected}, "
+        f"guardrail_rejected={guardrail_rejected}, observing={observing})"
+    )
+
+
+if __name__ == "__main__":
+    main()
+PY
+    else
+      echo "Note: python3 not found; skipped two-layer diff analysis for ${SHIP_FLOW_USER_LAYER} (file preserved untouched)."
+    fi
+  fi
+
   exit 0
 fi
 

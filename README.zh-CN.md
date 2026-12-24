@@ -8,7 +8,7 @@
 
 <br />
 
-[![Version](https://img.shields.io/badge/release-v1.0.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![Version](https://img.shields.io/badge/release-v1.1.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#快速安装与项目部署)
@@ -36,8 +36,8 @@ git clone https://github.com/fabioLiang/ship-flow.git ~/.gemini/config/skills/sh
 # Claude Code
 git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow
 
-# Codex / 其他 Agent Skills CLI（按各 CLI 全局 skills 目录调整）
-git clone https://github.com/fabioLiang/ship-flow.git ~/.codex/skills/ship-flow
+# Codex / 其他 Agent Skills CLI（推荐：避免改动 ~/.codex 认证与配置，已在 codex-cli 0.177.4 实测；~/.codex/skills/ship-flow 仍作为备选支持）
+git clone https://github.com/fabioLiang/ship-flow.git ~/.agents/skills/ship-flow
 ```
 
 ### 2. 部署到单个项目（新项目或做了一半的现有仓库）
@@ -127,11 +127,22 @@ bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取�
 
 设置 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭检查，设置 `SHIP_FLOW_REPO=<owner>/<repo>` 可切换至你的 Fork 仓库。
 
+**为什么采用双层更新**：`--apply` 只替换主干与许可声明并完整保留外部使用者层（`${XDG_CONFIG_HOME:-~/.config}/ship-flow/my-changes.md`，见 [`references/personalization.md`](./references/personalization.md)），仅在微调涉及的主干章节确实变化时逐条提示合并，并硬拒收任何试图放宽安全护栏的条目。
+
 ---
 
 ## 最近更新
 
-### v1.0.0（最新）
+### v1.1.0（最新）
+- **更新日期**：`2026-12-24`
+- **更新内容**：
+  - **Wave 4 逐行代码审查**（`references/code-review.md`）：因为门禁全绿只能证“能编译、测试过”而不能证“逻辑安全无边界漏洞”，新增由严格只读 `verifier-worker` 执行的四维审查清单（安全 / 正确性 / 性能 / 可维护性），严禁主会话自己审代码。
+  - **止损四步结构化排障**（`references/debug.md`）：连续 2 次失败止损时，由对应 Mandate Worker 按“复现 → 隔离 → 诊断 → 修复方案与防复发”输出四段报告（未找到必写「未定位」，防复发护栏沉淀至 `scripts/verify-gates.sh`），`verifier-worker` 只读复核。
+  - **Plan 阶段测试策略与工单测试要点**（`references/testing-strategy.md`）：工单表在 `Hard Gate` 前新增 `测试要点` / `Test Points` 列，让验收标准在拍板前透明化，严禁 Worker 删、跳或放宽计划内测试。
+  - **双层个性化与 Apache-2.0 合规底座**（`references/personalization.md`、`LICENSES/Apache-2.0.txt`、`THIRD_PARTY_NOTICES.md`）：分离主干与外部 `my-changes.md`（不可微调护栏硬拒收、更新冲突比对 + CI 自测），并补全 3 份改编清单的 Apache-2.0 许可声明。
+  - **仅限主会话隔离、精简触发与 Codex 推荐路径**（`SKILL.md`、`references/agent-roles.md`、`assets/COORDINATOR.template.md`）：精简 `description` 并加早退与派活隔离条款，将仅主会话编排规则从 `AGENTS.template.md` 拆至 `docs/COORDINATOR.md`（防止自动注入的 Worker 浪费上下文或冒充总控），Codex 全局安装推荐 `~/.agents/skills/ship-flow`。
+
+### v1.0.0
 - **更新日期**：`2026-12-20`
 - **更新内容**：
   - **首个开源正式版**：独立自包含 19 份 Skill 文件（`SKILL.md`、`CHANGELOG.md`、6 份按需 `references/`、4 份 `scripts/`、7 份 `assets/`）。
@@ -143,7 +154,7 @@ bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取�
 ---
 
 <details>
-<summary><strong>📦 技术附录 — 完整目录结构（19 份 Skill 文件 + 仓库文件）</strong></summary>
+<summary><strong>📦 技术附录 — 完整目录结构（26 份 Skill 文件 + 仓库文件）</strong></summary>
 
 <br />
 
@@ -151,11 +162,17 @@ bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取�
 ship-flow/
 ├── SKILL.md                              # 总控入口、6 条铁律、双模式与原生 Grill→Plan→Goal
 ├── CHANGELOG.md                          # 语义化版本变更记录
+├── THIRD_PARTY_NOTICES.md                # Apache-2.0 归属、改动说明与非背书声明
+├── LICENSES/Apache-2.0.txt               # 改编工程清单适用的 Apache License 2.0 全文
 ├── references/                           # 按阶段按需加载模块（极省 Token）
 │   ├── reuse-and-screening.md            # 双层开源复用扫描与 5 项反 AI-Slop 筛查
 │   ├── adopt-existing.md                 # 半途 / 存量项目 5 步无损接入指南
 │   ├── agent-roles.md                    # Control/Execution 分离、Mandate 分工与避雷清单
-│   ├── ticket-and-gates.md               # 0→1 垂直切片、可恢复现场表、Hard Gates 与 QA
+│   ├── ticket-and-gates.md               # 0→1 垂直切片、可恢复现场表、Hard Gates、审查与止损
+│   ├── testing-strategy.md               # Step 3 Plan 测试金字塔、模块矩阵与测试要点（Apache-2.0 改写）
+│   ├── code-review.md                    # Wave 4 只读 verifier-worker 四维 diff 审查（Apache-2.0 改写）
+│   ├── debug.md                          # 止损四步排障与四段式止损报告（Apache-2.0 改写）
+│   ├── personalization.md                # 双层个性化微调、安全护栏、提醒节奏与冲突合并
 │   ├── readme-and-privacy.md             # 隐私/EXIF/协议审计、README 规范与审美精修轮
 │   └── release-and-pulse.md              # Git/GitHub 治理、Tauri v2 发布与每周 Cron 巡检
 ├── scripts/
@@ -164,7 +181,8 @@ ship-flow/
 │   ├── privacy-scan.template.sh          # 路径、.env*、密钥、邮箱、Git 作者与可选 EXIF 扫描
 │   └── gh-pulse.template.sh              # 只读 GitHub + 竞品周检模板
 ├── assets/
-│   ├── AGENTS.template.md                # 可直接拷贝的精简 AGENTS.md 模板
+│   ├── AGENTS.template.md                # 可直接拷贝的精简 AGENTS.md 模板（全角色通用）
+│   ├── COORDINATOR.template.md           # 仅主会话编排规则模板（拷贝为 docs/COORDINATOR.md，Worker 跳过）
 │   ├── tickets.template.md               # 含 Execution Mode 的可恢复现场表与工单模板
 │   ├── dashboard.template.html           # 双视图交互式快照看板与指令速查中心
 │   └── github/                           # 跨栈通用 ci.template.yml、PR 与 Issue 模板
@@ -180,11 +198,11 @@ ship-flow/
 
 ## 致谢与合规声明
 
-头脑风暴、规范驱动与工程审查清单理念致谢以下开源 **MIT** 项目：[obra/superpowers](https://github.com/obra/superpowers)、[github/spec-kit](https://github.com/github/spec-kit)、[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) 与 [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)。`ship-flow` 全文独立原创编写，零源码抄袭。
+头脑风暴、规范驱动与工程审查清单理念致谢以下开源 **MIT** 项目：[obra/superpowers](https://github.com/obra/superpowers)、[github/spec-kit](https://github.com/github/spec-kit)、[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) 与 [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)。`ship-flow` 核心工作流独立编写；三份工程清单（`references/code-review.md`、`references/debug.md`、`references/testing-strategy.md`）基于 [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) 的 `engineering` 插件（`v1.2.1`，**Apache-2.0**，原作者：Anthropic）按 `ship-flow` 结构改写（详见 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)），不构成 Anthropic 官方背书。
 
 ## 开源许可
 
-[MIT](./LICENSE) © 2026 fabioLiang
+核心工作流：[MIT](./LICENSE) © 2026 fabioLiang。三份改写清单（`code-review.md`、`debug.md`、`testing-strategy.md`）：[Apache-2.0](./LICENSES/Apache-2.0.txt)（详见 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)）。
 
 ---
 

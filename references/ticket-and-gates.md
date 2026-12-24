@@ -8,7 +8,7 @@
 2. **目录结构与依赖边界**（核心逻辑包与 UI/平台层严格解耦）
 3. **关键技术不变量**（向后兼容 schema 版本、子路径资源安全 `import.meta.env.BASE_URL`、重型依赖动态 `import()` 懒加载）
 4. **双层 Reuse-First、反 AI-Slop 与协议/隐私红线**
-5. **多 Agent 角色表、双模式与 Mandate 边界**
+5. **全角色执行边界与总控规则外置**：`AGENTS.md` 只保留全角色通用约束与 Worker 执行纪律（仅改 Mandate 内文件、不加载 `ship-flow`、不嵌套派单）；仅主会话使用的编排规则（Control/Execution 分离、`Grill → Plan → Goal`、双模式、派活与角色表）拆至 **`docs/COORDINATOR.md`**（拷贝自 `assets/COORDINATOR.template.md`，仅 Coordinator 读取、Worker 跳过）。为什么拆分：Codex 等工具会自动把根目录 `AGENTS.md` 注入每个 Worker，拆分后能防止 Worker 误把自己当成总控并避免浪费上下文。
 6. **Hard Gates 验证命令**（指向 `bash scripts/verify-gates.sh`）
 
 ---
@@ -52,10 +52,12 @@
 ```markdown
 ## Milestone N (MN): <Theme>
 
-| Ticket | Title | Owner | Mandate Scope | Hard Gate | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| TN.1 | <可验证的小目标> | `<worker-role>` | `<独占目录>` | `<具体测试/断言/命令>` | Pending / In Progress / Done |
+| Ticket | Title | Owner | Mandate Scope | 测试要点 | Hard Gate | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| TN.1 | <可验证的小目标> | `<worker-role>` | `<独占目录>` | 解析器：空文件、超大文件、非法编码各一条单测 | `<具体测试/断言/命令>` | Pending / In Progress / Done |
 ```
+
+> **为什么单列「测试要点」**：`Hard Gate` 只写命令（如 `pnpm test`）不够，命令能跑通不代表测对了关键路径与边界；在 Plan 阶段先写明测试要点能防偷工减料，也让用户拍板前看清“怎么算做完”。详见 [`testing-strategy.md`](./testing-strategy.md)（主会话仅在此规划、不读代码；存量覆盖缺口须派只读 `verifier-worker` 统计）。
 
 ---
 
@@ -71,6 +73,17 @@
 6. **原生多端测试**（桌面端按需）：如 `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml`
 
 > 每发现一类线上回归，尽量沉淀为自动化断言或 Gate，而不是仅写口头提醒。
+
+---
+
+## 3.5 代码审查（Wave 4：先门禁，再审查）
+
+- **与 Hard Gates 的关系（互补，不替代）**：Hard Gates 只能证明“能编译、测试能过”，证明不了“代码是对的”——安全漏洞、并发竞态、漏掉的边界条件、吞掉的异常与弱测试都可能全绿入主干。因此代码审查是 Hard Gates 之后的第二道语义防线。
+- **执行顺序与权限**：每个里程碑收口前、开 Draft PR 之前（`waterfall` 模式下每个阶段亦同），由严格只读的 `verifier-worker` 在 Hard Gates 与隐私扫描跑完后，按 [`code-review.md`](./code-review.md) 逐行审查 `git diff main...HEAD`。
+  - 只要存在 **≥ 1 条「阻断」级问题**，即判 Wave 4 门禁未过，只退回对应 Mandate 的 Worker 修复（不越界代改）；
+  - 修复后必须**重跑 Hard Gates 和代码审查**，防修补引入新回归（同一根因连修 2 次仍未通过则走下方 §5 止损）；
+  - `verifier-worker` 全程严格只读，只出报告，不改任何文件。
+- **为何严禁主会话（Coordinator）自己审代码**：即使用户说“帮我 review”，主会话也必须派 `verifier-worker` 执行。原因有二：其一，审查需通读大量 diff 与调用上下文，会挤占主会话用于规划与决策的上下文；其二，守住铁律 1（Control / Execution 严格分离）。在不支持独立子代理的平台上顺序扮演时，须在输出开头标明 `[角色：verifier-worker · 代码审查]` 并保持只读。
 
 ---
 
@@ -92,3 +105,6 @@
 
 - 同一根因连续修复尝试 **2 次仍未通过**，或发现架构前提不成立时，**立即停止无效重试**。
 - 在 `waterfall` 模式下也**强制复位为 `gate`**：如实记录复现命令、真实报错、已排查假设与可选方案，交由用户拍板。
+- **结构化排障与统一报告**：触发止损时（或第一次修复失败时按需主动使用），由负责该问题的对应 **Mandate Worker** 按 [`debug.md`](./debug.md) 执行四步排障（复现 → 隔离 → 诊断 → 修复方案与防复发），并按四段式止损报告写入工单；再由严格只读的 **`verifier-worker`** 复核根因证据链是否站得住（根因未找到时须如实标「未定位」，严禁编造）。之所以强制结构化，是为了避免同思路换写法盲试或只修表面症状，让交由用户拍板的证据清晰可核验。
+- **严禁主会话（Coordinator）亲自排障**：加日志、跑复现、改代码均须委派给对应 Mandate Worker，主会话只负责派单与转交报告（避免排障细节占满决策上下文并丢失全局判断视角，同铁律 1）。
+- **防复发同步入库**：修复方案获批落地时，必须将对应回归测试与门禁护栏一并沉淀进 `scripts/verify-gates.sh`（延续 §3 原则，防止同类回归二次入主干）。

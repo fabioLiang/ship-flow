@@ -1,9 +1,11 @@
 ---
 name: ship-flow
-description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-to-Ship & Brownfield Multi-Agent Workflow）。独立自包含、跨平台兼容（Antigravity / Claude Code / Codex），内置新手/老手双上手模式、原生 Grill→Plan→Goal 流程（无需平台斜杠指令）、GitHub 与主流开源/软件发布平台高质复用及反 AI-Slop 筛查、Control/Execution 严格分离、互斥目录并行、gate/Agile 与 waterfall 双模式状态机、Hard Gates 与实机 QA、全库隐私/合规审计、画廊级双语 README 与两段式审美精修轮、完整 Git/GitHub 治理、Tauri v2 跨平台桌面端打包、每周 Cron 巡检、交互式节点看板与 7 天版本更新检查。触发词：ship-flow、从零搭项目、接入现有项目、多 agent 工作流、开启新里程碑、agile、敏捷、waterfall、全自动瀑布、切回 gate、看看板、审美精修、检查 ship-flow 更新、start from scratch、adopt existing repo、visual craft pass、show dashboard、check ship-flow update。
+description: 仅限直接与用户对话的主会话（Coordinator）使用；被派发执行具体任务的 Subagent / Worker 严禁加载。跨平台通用 0→1 / 存量项目开发与发布工作流（Antigravity / Claude Code / Codex）。触发词：ship-flow、从零搭项目、接入现有项目、检查 ship-flow 更新、start from scratch、adopt existing repo、check ship-flow update。
 ---
 
-# ship-flow — 通用全周期多 Agent 开发与发布工作流（v1.0.0）
+# ship-flow — 通用全周期多 Agent 开发与发布工作流（v1.1.0）
+
+> **⚠️ 仅限主会话（Coordinator）阅读**：如果你是被派发执行具体任务的 Subagent / Worker，**请立刻停止阅读本文件**，不要加载任何 `references/`，不要自行走 `Grill → Plan → Goal` 或继续向下派单，严格按派活说明（Mandate）直接完成任务即可。（为什么：全局安装时所有会话都能看到本 Skill；若 Worker 误加载，不仅白耗约 16 KB 上下文，还可能把自己当成总控而拒绝直接干活。）
 
 一套独立自包含、跨平台兼容（Antigravity / Claude Code / Codex）、经过全栈多里程碑实战验证的**可恢复、低冲突、高复用** AI 研发工作流。适用于任何项目类型（Web、工具、跨平台桌面客户端、CLI、后端服务），同时覆盖**从零新建（0→1）**与**半途存量接入（Brownfield）**。
 
@@ -11,12 +13,12 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
 
 ## 0. 版本、7 天更新检查与安全拉取升级
 
-- 当前版本：`v1.0.0`（见 [CHANGELOG.md](./CHANGELOG.md)），默认发布仓库：`fabioLiang/ship-flow`（可通过 `SHIP_FLOW_REPO` 覆盖，设 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭）。
+- 当前版本：`v1.1.0`（见 [CHANGELOG.md](./CHANGELOG.md)），默认发布仓库：`fabioLiang/ship-flow`（可通过 `SHIP_FLOW_REPO` 覆盖，设 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭）。
 - **跨平台检查方式**（默认每 7 天最多检查一次；离线或失败时静默跳过，绝不打断干活）：
   - **本地目录安装（Claude Code / Codex 等）**：运行 `bash <skill_dir>/scripts/check-update.sh`（`<skill_dir>` 为本 Skill 所在目录，**不是**用户当前项目目录）。
   - **托管 Skill 环境（如 Antigravity）**：读取本 Skill 的 `scripts/check-update.sh` 逻辑，按 `~/.cache/ship-flow-update-check` 与 `~/.cache/ship-flow-skipped-version` 通过 `gh api repos/${SHIP_FLOW_REPO:-fabioLiang/ship-flow}/releases/latest` 或 `curl` 检查最新版本。
 - **发现新版：先提示、绝不偷偷覆盖**：
-  > 发现 `ship-flow` 新版本 `vX.Y.Z`（当前 `v1.0.0`），更新摘要：<3–5 条要点>  
+  > 发现 `ship-flow` 新版本 `vX.Y.Z`（当前 `v1.1.0`），更新摘要：<3–5 条要点>  
   > 是否更新？（回「**更新**」/「**暂不**」/「**跳过此版本**」）
 - **完整四指令**：
   - 手动立刻检查：`bash <skill_dir>/scripts/check-update.sh --force`（用户说「检查 ship-flow 更新」时触发）。
@@ -24,6 +26,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
   - 授权拉取并安全安装（**仅在用户明确回复「更新」后执行**）：
     - 本地目录版：`bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>`（拉取 Release 包到临时目录 → 校验存在合法 `SKILL.md` → 备份旧版到 `.bak-<old_ver>` → 替换，失败自动回滚）。
     - 托管 Skill 版：下载最新 Release 压缩包至临时目录，校验 `SKILL.md` 与目录完整性后重新调用平台保存/覆盖接口。
+- **双层个性化与安全合并**（详见 [personalization.md](./references/personalization.md)）：之所以把作者主干与使用者习惯拆成两层，是为了升级时确定性区分来源、避免覆盖丢习惯或靠模型猜。启动时先读主干、再读 Skill 目录外的 `${XDG_CONFIG_HOME:-~/.config}/ship-flow/my-changes.md`（可由 `SHIP_FLOW_USER_LAYER` 覆盖；托管环境写不了默认目录时须先问用户存哪），**仅生效 `已采纳` 条目**；受保护的安全护栏（六条铁律、`waterfall` 红线、隐私/Git 安全）严禁微调放宽，遇冲突必拒收并说明原因；未确认习惯记为 `观察中`（默认累计 5 次或满 14 天批量提醒，可调）；更新时保留使用者层并对涉变微调章节逐条询问合并。
 
 ---
 
@@ -52,7 +55,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
    - **一次只问 1 题 + 给推荐默认值**（方便直接回「按推荐」）。
    - 收口时显式确认：**「还有没有其他想补充的细节或新需求？没有的话我们就进入 Plan。」**
 3. **Step 3 · 内置 `Plan`（实施计划）**
-   - 输出精炼结构化计划：目标、**Reuse-First 复用 vs 自研决策表**（包级 + 成熟项目/引擎级双层复用，过 5 项反 AI-Slop 筛查，见 [reuse-and-screening.md](./references/reuse-and-screening.md)）、画风方向（新 UI 项目先给 2–3 套风格方向供选，不锁死单一审美）、互斥 Mandate 分工、Hard Gates 与验收标准。
+   - 输出精炼结构化计划：目标、**Reuse-First 复用 vs 自研决策表**（包级 + 成熟项目/引擎级双层复用，过 5 项反 AI-Slop 筛查，见 [reuse-and-screening.md](./references/reuse-and-screening.md)）、画风方向（新 UI 项目先给 2–3 套风格方向供选，不锁死单一审美）、互斥 Mandate 分工、每张工单的测试要点（仅在 Plan 阶段规划、不读代码，详见 [testing-strategy.md](./references/testing-strategy.md)）、Hard Gates 与验收标准。
    - **明确停下等用户回复确认**，不依赖任何平台的 Proceed 按钮。
 4. **Step 4 · 锁 `Goal` 与选推进节奏（`gate` / Agile vs `waterfall`）**
    - 计划确认后用大白话二选一，并将状态持久化写入 `docs/tickets/<phase>.md` 的 `Execution Mode` 字段（防压缩或跨会话失忆）：
@@ -64,7 +67,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
 
 ### 防误触与强制降级红线
 - **缺终点不启动**：只提 `waterfall` 未说明终点范围时，先问一句确认终点，绝不擅自自动合并。
-- **自动复位 `gate`**：到达授权终点 / 用户随时喊停 / 定时 Cron 巡检唤醒 / 同一根因连续修复 2 次失败（止损）。
+- **自动复位 `gate`**：到达授权终点 / 用户随时喊停 / 定时 Cron 巡检唤醒 / 同一根因连续修复 2 次失败（止损，按 [debug.md](./references/debug.md) 出报告，禁止主会话亲自排障）。
 - **即使 `waterfall` 也绝对禁止越过（强制降级回 `gate`）**：`force-push` 或重写 Git 历史、删除未合并分支、引入 GPL/AGPL/LGPL 依赖或更换开源协议、发现真实密钥/隐私泄露需轮换凭证、接入付费服务或外部账号授权、修改全局系统规则。
 
 ---
@@ -75,7 +78,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
 2. **最大化高质开源复用 & 反 AI-Slop**：立项与新功能前必扫 GitHub 及主流开源/软件发布平台，**能复用成熟经验证方案绝不手搓**（覆盖包级 + 成熟引擎/项目级复用，严格限定 **MIT / Apache-2.0 / BSD / CC0 / ISC**，拒用一夜 AI 拼装库）。
 3. **契约先冻结、并行必互斥**：共享工作区并行写入前，先冻结共享接口/类型契约并同步依赖锁文件，再为同波次 Worker 分配**交集为空的目录 Mandate**。
 4. **仓库真相源可恢复**：长任务状态落在 `AGENTS.md` + `docs/tickets/<phase>.md` 顶部「可恢复项目现场表」。恢复时先核对 `git branch`、`HEAD`、`git status` 与门禁结果。
-5. **独立只读复核 + Hard Gates**：里程碑收口前必由只读 `verifier-worker` 跑通 `scripts/verify-gates.sh`、`scripts/privacy-scan.sh` 与独立实机 QA（UI 项目含桌面 + 移动零报错/零横向溢出）。
+5. **独立只读复核 + Hard Gates**：里程碑收口前必由只读 `verifier-worker` 跑通 `scripts/verify-gates.sh`、`scripts/privacy-scan.sh` 与独立实机 QA（UI 项目含桌面 + 移动零报错/零横向溢出）。代码审查见 [code-review.md](./references/code-review.md)（仅 `verifier-worker` 执行，禁止主会话审查）。
 6. **隐私与 Git/GitHub 安全**：零个人姓名、零本机路径、零个人时区/住址、零真实邮箱（使用 GitHub `users.noreply.github.com`）、零密钥、零 `.env` 入库、零未脱敏样张 EXIF/GPS。任何变更走特性分支 + PR，**未经授权绝不直推 `main`**。
 
 ---
@@ -87,9 +90,9 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
 
 | 阶段 | 核心产出 | 按需加载模块 / 模板 |
 | :--- | :--- | :--- |
-| **P0 · 立项、竞品扫描、定画风与骨架** | 竞品与复用决策表、2–3 套画风方向拍板 + `DESIGN_SYSTEM.md`（UI 项目）、`AGENTS.md`、`docs/tickets/` 现场表、门禁/隐私脚本、GitHub CI/PR/Issue 模板 | [reuse-and-screening.md](./references/reuse-and-screening.md) · [readme-and-privacy.md](./references/readme-and-privacy.md) *(§2 美术定调)* · [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) · [AGENTS.template.md](./assets/AGENTS.template.md) · [tickets.template.md](./assets/tickets.template.md) · [verify-gates.template.sh](./scripts/verify-gates.template.sh) · [assets/github/](./assets/github/ci.template.yml) |
+| **P0 · 立项、竞品扫描、定画风与骨架** | 竞品与复用决策表、2–3 套画风方向拍板 + `DESIGN_SYSTEM.md`（UI 项目）、`AGENTS.md`、`docs/COORDINATOR.md`、`docs/tickets/` 现场表、门禁/隐私脚本、GitHub CI/PR/Issue 模板 | [reuse-and-screening.md](./references/reuse-and-screening.md) · [readme-and-privacy.md](./references/readme-and-privacy.md) *(§2 美术定调)* · [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) · [AGENTS.template.md](./assets/AGENTS.template.md) · [COORDINATOR.template.md](./assets/COORDINATOR.template.md) · [tickets.template.md](./assets/tickets.template.md) · [verify-gates.template.sh](./scripts/verify-gates.template.sh) · [assets/github/](./assets/github/ci.template.yml) |
 | **P1 · 垂直切片、契约冻结与多波次并行** | 先跑通最小核心验证（Vertical Slice）再铺主 UI（先锁 Token）；冻结共享类型 + 锁文件 → 互斥 Mandate 分波次并行 | [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) *(§1.5)* |
-| **P2 · 门禁、实机 QA 与止损** | 只读 `verifier-worker` 跑全套 Hard Gates、包体积检查、矢量/静态资源真实性、桌面 + 移动实机 QA、i18n 对齐、2 次失败止损 | [ticket-and-gates.md](./references/ticket-and-gates.md) |
+| **P2 · 门禁、实机 QA 与止损** | 只读 `verifier-worker` 跑全套 Hard Gates、代码审查（仅 verifier-worker，禁主会话）、包体积检查、矢量/静态资源真实性、桌面 + 移动实机 QA、i18n 对齐、2 次失败止损 | [ticket-and-gates.md](./references/ticket-and-gates.md) · [code-review.md](./references/code-review.md) · [debug.md](./references/debug.md) |
 | **P3 · 隐私审计、README 与审美精修** | 全库路径/时区/邮箱/密钥/`.env`/EXIF 扫描脱敏；画廊级双语 README 基线；按需开启 **Visual Craft Pass（审美精修轮）** | [readme-and-privacy.md](./references/readme-and-privacy.md) · [privacy-scan.template.sh](./scripts/privacy-scan.template.sh) |
 | **P4 · Git 治理、部署与桌面发布** | `noreply` / Conventional Commits / `git revert` 回滚、PR/CI/部署闭环、Beta→正式版晋级；**桌面端按需启用** Tauri v2 壳 + 跨平台 Actions 发布 | [release-and-pulse.md](./references/release-and-pulse.md) |
 | **P5 · 持续巡检（按需）** | 上线后按需开启每周 Cron 只读巡检（Issues / PR / CI + 竞品动态），结果只出周报，改动一律走 Draft PR | [release-and-pulse.md](./references/release-and-pulse.md) · [gh-pulse.template.sh](./scripts/gh-pulse.template.sh) |
@@ -114,4 +117,4 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
   - 并行 Subagent 不可用 → 主会话按 P1 波次顺序执行并保持契约先冻结；
   - HTML 看板不可用 → 输出精炼 Mermaid + Markdown 阶段与编队状态表；
   - 原生 Cron 不可用 → 改为手动运行 `scripts/gh-pulse.sh` 或配置 GitHub Actions `schedule`。
-- **理念致谢（独立编写，零复制粘贴）**：需求对齐、规范驱动与工程检查清单方面参考并致谢以下成熟 MIT 开源项目：`obra/superpowers`、`github/spec-kit`、`addyosmani/agent-skills`、`Fission-AI/OpenSpec`。
+- **理念致谢与第三方声明**：核心工作流独立编写；需求对齐、规范驱动与工程检查清单方面参考并致谢以下成熟 MIT 开源项目：`obra/superpowers`、`github/spec-kit`、`addyosmani/agent-skills`、`Fission-AI/OpenSpec`。三份工程清单（`references/code-review.md`、`references/debug.md`、`references/testing-strategy.md`）基于 `anthropics/knowledge-work-plugins` 的 `engineering` 插件（`v1.2.1`，Apache-2.0，原作者 Anthropic）按 `ship-flow` 结构改写，非逐字照搬且不构成官方背书（之所以单列声明，是为清晰区分 MIT 核心与 Apache-2.0 衍生清单的许可边界，详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [LICENSES/Apache-2.0.txt](./LICENSES/Apache-2.0.txt)）。
