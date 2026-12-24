@@ -17,7 +17,9 @@ Input -> Core Logic (framework-free) -> UI / CLI / Platform Adapter -> Output
 ```text
 <repo>/
 ├── .github/workflows/       # CI checks & deploy / release workflows
-├── docs/tickets/            # Recoverable Project State & milestone ticket boards
+├── docs/
+│   ├── COORDINATOR.md       # Coordinator-only orchestration rules (workers skip)
+│   └── tickets/             # Recoverable Project State & milestone ticket boards
 ├── scripts/                 # verify-gates.sh, privacy-scan.sh, gh-pulse.sh
 ├── packages/core/           # Pure framework-free domain kernel + unit tests
 └── apps/
@@ -39,11 +41,11 @@ Input -> Core Logic (framework-free) -> UI / CLI / Platform Adapter -> Output
 - **Zero Copyleft Contamination**: Only **MIT / Apache-2.0 / BSD / CC0 / ISC** dependencies; preserve inspiration attribution in `README.md`.
 - **Privacy**: Zero real emails, local paths, personal timezones, `.env` secrets, or unstripped media EXIF/GPS in tracked files.
 
-## 5. Multi-Agent Working Structure (`ship-flow`)
+## 5. Worker Execution Rules (All Roles)
 
-- **Control / Execution Separation**: Coordinator (main session) NEVER directly edits source/docs or runs heavy builds/tests. Delegate to disjoint-Mandate workers.
-- **Built-in Cycle & Modes**: Every milestone runs `Grill → Plan → Goal`. Default `gate` / Agile (stop at Draft PR for approval); `waterfall` only when explicitly authorized with an explicit endpoint (recorded in `docs/tickets/`), auto-resetting to `gate`.
-- **Mandates**: `quick-worker` (`scripts/**`), `docs-worker` (`docs/**`, `README*.md`), `tooling-worker` (`package.json`, lockfiles, CI, build configs), `core-worker`, `pipeline-worker`, `ui-worker`, `desktop-worker` (optional), `verifier-worker` (read-only), `release-pr-worker` (branch/PR/CI/merge).
+- Dispatched workers MUST only modify files inside their assigned Mandate scope, run required Hard Gates, and return factual results directly — **do NOT load `ship-flow`, do NOT run `Grill → Plan → Goal`, and do NOT spawn nested subagents**.
+- Coordinator-only orchestration rules (Control/Execution separation, `Grill → Plan → Goal`, `gate`/`waterfall` modes, and worker dispatch) live in [`docs/COORDINATOR.md`](./docs/COORDINATOR.md) — **Coordinator only; Workers skip it**.
+- **Why separate**: Tools such as Codex auto-inject root `AGENTS.md` into every worker; moving Coordinator-only orchestration rules into `docs/COORDINATOR.md` prevents role confusion, nested subagent spawning, and wasted context tokens.
 
 ## 6. Hard Gates
 

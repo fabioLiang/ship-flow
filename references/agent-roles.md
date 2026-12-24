@@ -22,6 +22,7 @@ flowchart TB
 - **允许 Coordinator 直接做的事**：需求对齐（`Grill`/`Plan`/`Goal`）、消息分流、读取少量关键状态文件、定义/派发/通讯 Subagent、更新原生进度清单与快照看板、配置定时 Trigger、撰写最终交付摘要（如 `walkthrough.md`）。
 - **禁止 Coordinator 直接做的事**：修改业务源码/文档/脚本、在主会话跑耗时构建或全量测试、未经授权推送 `main` 或重写历史。哪怕只有 1 行小修，也派给 `quick-worker` 或对应 Mandate Worker。
 - **跨平台顺序降级**：若宿主环境（如部分 CLI 会话）不支持并行 Subagent，Coordinator 按同一波次顺序执行各角色职责，但仍严格遵守「契约先冻结 → 实现 → 独立复核检查清单」顺序。
+- **派活 Prompt 必带隔离条款**：每次派活给 Worker 时，必须在 Prompt 中显式附上：`不要加载 ship-flow，不要自己走 Grill / Plan / Goal 或继续向下派子代理，严格按本 Mandate 直接执行并回报结果。`（为什么：全局安装的 `ship-flow` 对子代理同样可见；若派活说明提到“敏捷”或“多 agent”等常见词，隔离条款可防止 Worker 误加载总控规范、白耗上下文或冒充 Coordinator 拒绝执行。）
 
 ---
 

@@ -23,6 +23,10 @@ All notable changes to `ship-flow` are documented in this file following Semanti
 
 ### Changed
 - **Updated `SKILL.md` §6 Acknowledgments & Release Docs**: Replaced the former "zero copied code" statement with accurate MIT core vs. Apache-2.0 adapted checklist disclosures across `SKILL.md`, `README.md`, and `README.zh-CN.md`.
+- **Field Feedback Hardening (`#1–#3`)**:
+  - **Codex Global Install Path (`#1`)**: Recommended `~/.agents/skills/ship-flow` in `README.md` and `README.zh-CN.md` (verified on `codex-cli 0.177.4`; avoids touching `~/.codex` auth/config while keeping `~/.codex/skills/ship-flow` as an alternative).
+  - **Coordinator-Only Scope & Dispatch Isolation (`#2`)**: Shortened `SKILL.md` frontmatter `description` to remove broad false-positive triggers, added an early-exit guard banner right under the title, and added a mandatory isolation clause in `references/agent-roles.md` §1 so globally installed Workers do not waste ~16 KB context or impersonate the Coordinator.
+  - **Split `AGENTS.template.md` / `COORDINATOR.template.md` (`#3`)**: Separated Coordinator-only orchestration rules into `assets/COORDINATOR.template.md` (copied to `docs/COORDINATOR.md`, skipped by Workers), keeping root `AGENTS.md` lean for tools like Codex that auto-inject it into every Worker (`references/ticket-and-gates.md` §1, `references/adopt-existing.md` Step 3, `SKILL.md` P0).
 - **Unchanged by design**: `assets/dashboard.template.html` and all `Recoverable Project State` table fields remain intentionally untouched in `v1.1.0`.
 
 ## [1.0.0] — 2026-12-20

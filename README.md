@@ -36,8 +36,8 @@ git clone https://github.com/fabioLiang/ship-flow.git ~/.gemini/config/skills/sh
 # Claude Code
 git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow
 
-# Codex / Agent Skills CLI (adjust path if your CLI uses another global skills dir)
-git clone https://github.com/fabioLiang/ship-flow.git ~/.codex/skills/ship-flow
+# Codex / Agent Skills CLI (recommended: avoids touching ~/.codex auth/config; verified on codex-cli 0.177.4; ~/.codex/skills/ship-flow remains supported as an alternative)
+git clone https://github.com/fabioLiang/ship-flow.git ~/.agents/skills/ship-flow
 ```
 
 ### 2. Deploy into a Specific Project (New Repo or Halfway / Existing Repo)
@@ -140,6 +140,7 @@ Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_RE
   - **Structured 4-Step Stop-Loss Debugging** (`references/debug.md`): Mandate Worker runs Reproduce → Isolate → Diagnose → Fix & Prevention on 2-attempt stop-loss (honest `未定位` when unproven, prevention guard added to `scripts/verify-gates.sh`), reviewed read-only by `verifier-worker`.
   - **Testing Strategy in Step 3 `Plan`** (`references/testing-strategy.md`): adds `测试要点` / `Test Points` before `Hard Gate` in ticket tables so acceptance coverage is agreed upfront and Workers cannot delete, skip, or weaken planned tests.
   - **Two-Layer Personalization & Apache-2.0 Compliance** (`references/personalization.md`, `LICENSES/Apache-2.0.txt`, `THIRD_PARTY_NOTICES.md`): separates core trunk from external `my-changes.md` with non-relaxable safety guardrails, updater conflict checks + CI tests, and full Apache-2.0 notices for the 3 adapted checklists.
+  - **Coordinator-Only Guard, Lean Routing & Codex Path** (`SKILL.md`, `references/agent-roles.md`, `assets/COORDINATOR.template.md`): trims `description` triggers, adds early-exit & dispatch isolation clauses, splits Coordinator-only orchestration out of `AGENTS.template.md` into `docs/COORDINATOR.md` (so auto-injected workers stop wasting tokens or impersonating the Coordinator), and recommends `~/.agents/skills/ship-flow` for Codex.
 
 ### v1.0.0
 - **Release Date**: `2026-12-20`
@@ -153,7 +154,7 @@ Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_RE
 ---
 
 <details>
-<summary><strong>📦 Technical Appendix — Complete Package Structure (25 Skill Files + Repo Files)</strong></summary>
+<summary><strong>📦 Technical Appendix — Complete Package Structure (26 Skill Files + Repo Files)</strong></summary>
 
 <br />
 
@@ -180,7 +181,8 @@ ship-flow/
 │   ├── privacy-scan.template.sh          # Paths, .env*, secrets, emails, git authors & optional EXIF scan
 │   └── gh-pulse.template.sh              # Read-only GitHub + competitor pulse template
 ├── assets/
-│   ├── AGENTS.template.md                # Ready-to-copy concise AGENTS.md template
+│   ├── AGENTS.template.md                # Ready-to-copy concise AGENTS.md template (all roles)
+│   ├── COORDINATOR.template.md           # Coordinator-only orchestration rules (copied to docs/COORDINATOR.md; workers skip)
 │   ├── tickets.template.md               # Recoverable Project State (with Execution Mode) + tickets
 │   ├── dashboard.template.html           # Dual-view interactive snapshot dashboard & Command Center
 │   └── github/                           # Stack-agnostic ci.template.yml, PR & Issue templates

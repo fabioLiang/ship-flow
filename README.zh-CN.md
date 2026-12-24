@@ -36,8 +36,8 @@ git clone https://github.com/fabioLiang/ship-flow.git ~/.gemini/config/skills/sh
 # Claude Code
 git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow
 
-# Codex / 其他 Agent Skills CLI（按各 CLI 全局 skills 目录调整）
-git clone https://github.com/fabioLiang/ship-flow.git ~/.codex/skills/ship-flow
+# Codex / 其他 Agent Skills CLI（推荐：避免改动 ~/.codex 认证与配置，已在 codex-cli 0.177.4 实测；~/.codex/skills/ship-flow 仍作为备选支持）
+git clone https://github.com/fabioLiang/ship-flow.git ~/.agents/skills/ship-flow
 ```
 
 ### 2. 部署到单个项目（新项目或做了一半的现有仓库）
@@ -140,6 +140,7 @@ bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取�
   - **止损四步结构化排障**（`references/debug.md`）：连续 2 次失败止损时，由对应 Mandate Worker 按“复现 → 隔离 → 诊断 → 修复方案与防复发”输出四段报告（未找到必写「未定位」，防复发护栏沉淀至 `scripts/verify-gates.sh`），`verifier-worker` 只读复核。
   - **Plan 阶段测试策略与工单测试要点**（`references/testing-strategy.md`）：工单表在 `Hard Gate` 前新增 `测试要点` / `Test Points` 列，让验收标准在拍板前透明化，严禁 Worker 删、跳或放宽计划内测试。
   - **双层个性化与 Apache-2.0 合规底座**（`references/personalization.md`、`LICENSES/Apache-2.0.txt`、`THIRD_PARTY_NOTICES.md`）：分离主干与外部 `my-changes.md`（不可微调护栏硬拒收、更新冲突比对 + CI 自测），并补全 3 份改编清单的 Apache-2.0 许可声明。
+  - **仅限主会话隔离、精简触发与 Codex 推荐路径**（`SKILL.md`、`references/agent-roles.md`、`assets/COORDINATOR.template.md`）：精简 `description` 并加早退与派活隔离条款，将仅主会话编排规则从 `AGENTS.template.md` 拆至 `docs/COORDINATOR.md`（防止自动注入的 Worker 浪费上下文或冒充总控），Codex 全局安装推荐 `~/.agents/skills/ship-flow`。
 
 ### v1.0.0
 - **更新日期**：`2026-12-20`
@@ -153,7 +154,7 @@ bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取�
 ---
 
 <details>
-<summary><strong>📦 技术附录 — 完整目录结构（25 份 Skill 文件 + 仓库文件）</strong></summary>
+<summary><strong>📦 技术附录 — 完整目录结构（26 份 Skill 文件 + 仓库文件）</strong></summary>
 
 <br />
 
@@ -180,7 +181,8 @@ ship-flow/
 │   ├── privacy-scan.template.sh          # 路径、.env*、密钥、邮箱、Git 作者与可选 EXIF 扫描
 │   └── gh-pulse.template.sh              # 只读 GitHub + 竞品周检模板
 ├── assets/
-│   ├── AGENTS.template.md                # 可直接拷贝的精简 AGENTS.md 模板
+│   ├── AGENTS.template.md                # 可直接拷贝的精简 AGENTS.md 模板（全角色通用）
+│   ├── COORDINATOR.template.md           # 仅主会话编排规则模板（拷贝为 docs/COORDINATOR.md，Worker 跳过）
 │   ├── tickets.template.md               # 含 Execution Mode 的可恢复现场表与工单模板
 │   ├── dashboard.template.html           # 双视图交互式快照看板与指令速查中心
 │   └── github/                           # 跨栈通用 ci.template.yml、PR 与 Issue 模板

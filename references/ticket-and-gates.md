@@ -8,7 +8,7 @@
 2. **目录结构与依赖边界**（核心逻辑包与 UI/平台层严格解耦）
 3. **关键技术不变量**（向后兼容 schema 版本、子路径资源安全 `import.meta.env.BASE_URL`、重型依赖动态 `import()` 懒加载）
 4. **双层 Reuse-First、反 AI-Slop 与协议/隐私红线**
-5. **多 Agent 角色表、双模式与 Mandate 边界**
+5. **全角色执行边界与总控规则外置**：`AGENTS.md` 只保留全角色通用约束与 Worker 执行纪律（仅改 Mandate 内文件、不加载 `ship-flow`、不嵌套派单）；仅主会话使用的编排规则（Control/Execution 分离、`Grill → Plan → Goal`、双模式、派活与角色表）拆至 **`docs/COORDINATOR.md`**（拷贝自 `assets/COORDINATOR.template.md`，仅 Coordinator 读取、Worker 跳过）。为什么拆分：Codex 等工具会自动把根目录 `AGENTS.md` 注入每个 Worker，拆分后能防止 Worker 误把自己当成总控并避免浪费上下文。
 6. **Hard Gates 验证命令**（指向 `bash scripts/verify-gates.sh`）
 
 ---

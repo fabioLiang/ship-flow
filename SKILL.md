@@ -1,9 +1,11 @@
 ---
 name: ship-flow
-description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-to-Ship & Brownfield Multi-Agent Workflow）。独立自包含、跨平台兼容（Antigravity / Claude Code / Codex），内置新手/老手双上手模式、原生 Grill→Plan→Goal 流程（无需平台斜杠指令）、GitHub 与主流开源/软件发布平台高质复用及反 AI-Slop 筛查、Control/Execution 严格分离、互斥目录并行、gate/Agile 与 waterfall 双模式状态机、Hard Gates 与实机 QA、全库隐私/合规审计、画廊级双语 README 与两段式审美精修轮、完整 Git/GitHub 治理、Tauri v2 跨平台桌面端打包、每周 Cron 巡检、交互式节点看板与 7 天版本更新检查。触发词：ship-flow、从零搭项目、接入现有项目、多 agent 工作流、开启新里程碑、agile、敏捷、waterfall、全自动瀑布、切回 gate、看看板、审美精修、检查 ship-flow 更新、start from scratch、adopt existing repo、visual craft pass、show dashboard、check ship-flow update。
+description: 仅限直接与用户对话的主会话（Coordinator）使用；被派发执行具体任务的 Subagent / Worker 严禁加载。跨平台通用 0→1 / 存量项目开发与发布工作流（Antigravity / Claude Code / Codex）。触发词：ship-flow、从零搭项目、接入现有项目、检查 ship-flow 更新、start from scratch、adopt existing repo、check ship-flow update。
 ---
 
 # ship-flow — 通用全周期多 Agent 开发与发布工作流（v1.1.0）
+
+> **⚠️ 仅限主会话（Coordinator）阅读**：如果你是被派发执行具体任务的 Subagent / Worker，**请立刻停止阅读本文件**，不要加载任何 `references/`，不要自行走 `Grill → Plan → Goal` 或继续向下派单，严格按派活说明（Mandate）直接完成任务即可。（为什么：全局安装时所有会话都能看到本 Skill；若 Worker 误加载，不仅白耗约 16 KB 上下文，还可能把自己当成总控而拒绝直接干活。）
 
 一套独立自包含、跨平台兼容（Antigravity / Claude Code / Codex）、经过全栈多里程碑实战验证的**可恢复、低冲突、高复用** AI 研发工作流。适用于任何项目类型（Web、工具、跨平台桌面客户端、CLI、后端服务），同时覆盖**从零新建（0→1）**与**半途存量接入（Brownfield）**。
 
@@ -88,7 +90,7 @@ description: 通用跨项目全周期多 Agent 开发与发布工作流（Zero-t
 
 | 阶段 | 核心产出 | 按需加载模块 / 模板 |
 | :--- | :--- | :--- |
-| **P0 · 立项、竞品扫描、定画风与骨架** | 竞品与复用决策表、2–3 套画风方向拍板 + `DESIGN_SYSTEM.md`（UI 项目）、`AGENTS.md`、`docs/tickets/` 现场表、门禁/隐私脚本、GitHub CI/PR/Issue 模板 | [reuse-and-screening.md](./references/reuse-and-screening.md) · [readme-and-privacy.md](./references/readme-and-privacy.md) *(§2 美术定调)* · [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) · [AGENTS.template.md](./assets/AGENTS.template.md) · [tickets.template.md](./assets/tickets.template.md) · [verify-gates.template.sh](./scripts/verify-gates.template.sh) · [assets/github/](./assets/github/ci.template.yml) |
+| **P0 · 立项、竞品扫描、定画风与骨架** | 竞品与复用决策表、2–3 套画风方向拍板 + `DESIGN_SYSTEM.md`（UI 项目）、`AGENTS.md`、`docs/COORDINATOR.md`、`docs/tickets/` 现场表、门禁/隐私脚本、GitHub CI/PR/Issue 模板 | [reuse-and-screening.md](./references/reuse-and-screening.md) · [readme-and-privacy.md](./references/readme-and-privacy.md) *(§2 美术定调)* · [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) · [AGENTS.template.md](./assets/AGENTS.template.md) · [COORDINATOR.template.md](./assets/COORDINATOR.template.md) · [tickets.template.md](./assets/tickets.template.md) · [verify-gates.template.sh](./scripts/verify-gates.template.sh) · [assets/github/](./assets/github/ci.template.yml) |
 | **P1 · 垂直切片、契约冻结与多波次并行** | 先跑通最小核心验证（Vertical Slice）再铺主 UI（先锁 Token）；冻结共享类型 + 锁文件 → 互斥 Mandate 分波次并行 | [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) *(§1.5)* |
 | **P2 · 门禁、实机 QA 与止损** | 只读 `verifier-worker` 跑全套 Hard Gates、代码审查（仅 verifier-worker，禁主会话）、包体积检查、矢量/静态资源真实性、桌面 + 移动实机 QA、i18n 对齐、2 次失败止损 | [ticket-and-gates.md](./references/ticket-and-gates.md) · [code-review.md](./references/code-review.md) · [debug.md](./references/debug.md) |
 | **P3 · 隐私审计、README 与审美精修** | 全库路径/时区/邮箱/密钥/`.env`/EXIF 扫描脱敏；画廊级双语 README 基线；按需开启 **Visual Craft Pass（审美精修轮）** | [readme-and-privacy.md](./references/readme-and-privacy.md) · [privacy-scan.template.sh](./scripts/privacy-scan.template.sh) |

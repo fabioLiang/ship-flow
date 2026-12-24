@@ -22,7 +22,7 @@
 
 ### Step 3 · 增量补齐最小骨架（Additive Only）
 只新增治理骨架，零改动业务源码：
-1. 精简 `AGENTS.md`（写清现有目录边界、已确认不变量与 `verify-gates.sh` 入口）。
+1. 精简 `AGENTS.md`（写清现有目录边界、已确认不变量、`verify-gates.sh` 入口与 Worker 通用执行纪律）；仅主会话编排规则单独放入 `docs/COORDINATOR.md`（拷贝自 `assets/COORDINATOR.template.md`，仅 Coordinator 读取、Worker 跳过——避免自动注入 `AGENTS.md` 的 Worker 误把自己当成总控并节省上下文）。
 2. `docs/tickets/<current-phase>.md`（顶部放「可恢复项目现场表」，**`Execution Mode` 默认 `gate`**，把正在进行的任务和体检发现的技术债全部登记为待办工单）。
 3. `scripts/privacy-scan.sh`（如体检发现真实密钥泄露，**立即置顶告警提醒用户先轮换**）。
 4. 补齐缺失的 `.github/workflows/ci.yml`、`.github/pull_request_template.md` 与 Issue 模板（如已有则增量合并，不粗暴覆盖）。
