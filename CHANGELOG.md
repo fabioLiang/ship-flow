@@ -2,6 +2,16 @@
 
 All notable changes to `ship-flow` are documented in this file following Semantic Versioning.
 
+## [1.1.1] — 2026-12-24
+
+### Fixed
+- **External Update Backups Outside `skills/`** (`scripts/check-update.sh`, `.github/workflows/ci.yml`, `SKILL.md`, `references/personalization.md`, `README*.md`):
+  - **Root Cause (Why)**: Previously, `scripts/check-update.sh --apply` saved backups as sibling directories (`skills/ship-flow.bak-<ver>/`) containing a full `SKILL.md`. Claude Code and Codex scan every subdirectory inside `skills/`, causing duplicate skills to appear, accumulating old copies on every upgrade, and risking accidental loading of stale pre-`v1.1.0` backups lacking Coordinator-only guards.
+  - **Fix**: Backups now move outside `skills/` to `${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<version>/` (overridable via `SHIP_FLOW_BACKUP_DIR`). Guardrails reject backup destinations placed inside the skill directory or its immediate `skills/` parent directory, and rollback restores cleanly from the external backup path.
+  - **Legacy Warning & Version Parsing**: `--apply` emits a non-destructive warning when leftover sibling `ship-flow.bak-*` folders are detected (never auto-deletes user files), and `OLD_VERSION` parsing now also supports `# ship-flow vX.Y.Z` headers.
+  - **CI Verification**: Added CI checks confirming only a single `SKILL.md` exists inside `skills/` after both upgrade and rollback.
+  - **Upgrade Cleanup Reminder**: Users upgrading from `v1.0.0` or `v1.1.0` should manually remove any leftover `skills/ship-flow.bak-*` directories from their global skills folder so older duplicate copies are not discovered.
+
 ## [1.1.0] — 2026-12-24
 
 ### Added
