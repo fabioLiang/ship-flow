@@ -1,6 +1,6 @@
 # <Project Name> Milestones M1 – MN Ticket Board
 
-> **Architecture**: [AGENTS.md](../../AGENTS.md) · **Prior Ledger**: *(link if any)*
+> **Architecture**: [AGENTS.md](../../AGENTS.md) · **Brief**: [brief.md](../brief.md) · **Prior Ledger**: *(link if any)*
 
 ---
 
