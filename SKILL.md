@@ -3,7 +3,7 @@ name: ship-flow
 description: 仅限直接与用户对话的主会话（Coordinator）使用；被派发执行具体任务的 Subagent / Worker 严禁加载。跨平台通用 0→1 / 存量项目开发与发布工作流（Antigravity / Claude Code / Codex）。触发词：ship-flow、从零搭项目、接入现有项目、检查 ship-flow 更新、start from scratch、adopt existing repo、check ship-flow update。
 ---
 
-# ship-flow — 通用全周期多 Agent 开发与发布工作流（v1.1.2）
+# ship-flow — 通用全周期多 Agent 开发与发布工作流（v1.2.0）
 
 > **⚠️ 仅限主会话（Coordinator）阅读**：如果你是被派发执行具体任务的 Subagent / Worker，**请立刻停止阅读本文件**，不要加载任何 `references/`，不要自行走 `Grill → Plan → Goal` 或继续向下派单，严格按派活说明（Mandate）直接完成任务即可。（为什么：全局安装时所有会话都能看到本 Skill；若 Worker 误加载，不仅白耗约 16 KB 上下文，还可能把自己当成总控而拒绝直接干活。）
 
@@ -13,12 +13,12 @@ description: 仅限直接与用户对话的主会话（Coordinator）使用；�
 
 ## 0. 版本、7 天更新检查与安全拉取升级
 
-- 当前版本：`v1.1.2`（见 [CHANGELOG.md](./CHANGELOG.md)），默认发布仓库：`fabioLiang/ship-flow`（可通过 `SHIP_FLOW_REPO` 覆盖，设 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭）。
+- 当前版本：`v1.2.0`（见 [CHANGELOG.md](./CHANGELOG.md)），默认发布仓库：`fabioLiang/ship-flow`（可通过 `SHIP_FLOW_REPO` 覆盖，设 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭）。
 - **跨平台检查方式**（默认每 7 天最多检查一次；离线或失败时静默跳过，绝不打断干活）：
   - **本地目录安装（Claude Code / Codex 等）**：运行 `bash <skill_dir>/scripts/check-update.sh`（`<skill_dir>` 为本 Skill 所在目录，**不是**用户当前项目目录）。
   - **托管 Skill 环境（如 Antigravity）**：读取本 Skill 的 `scripts/check-update.sh` 逻辑，按 `~/.cache/ship-flow-update-check` 与 `~/.cache/ship-flow-skipped-version` 通过 `gh api repos/${SHIP_FLOW_REPO:-fabioLiang/ship-flow}/releases/latest` 或 `curl` 检查最新版本。
 - **发现新版：先提示、绝不偷偷覆盖**：
-  > 发现 `ship-flow` 新版本 `vX.Y.Z`（当前 `v1.1.2`），更新摘要：<3–5 条要点>  
+  > 发现 `ship-flow` 新版本 `vX.Y.Z`（当前 `v1.2.0`），更新摘要：<3–5 条要点>  
   > 是否更新？（回「**更新**」/「**暂不**」/「**跳过此版本**」）
 - **完整四指令**：
   - 手动立刻检查：`bash <skill_dir>/scripts/check-update.sh --force`（用户说「检查 ship-flow 更新」时触发）。
@@ -52,7 +52,7 @@ description: 仅限直接与用户对话的主会话（Coordinator）使用；�
 2. **Step 2 · 内置 `Grill`（边界对齐）**
    - 先**自动提取用户已明确的条件**；能读仓库或搜开源生态确认的先自己查，绝不问废话。
    - 按一行紧凑维度自检缺口：`目标与用户边界 · 运行平台与是否要桌面端 · 开源复用扫描 · 美术方向 · 交付终点与是否开周巡检`。
-   - **一次只问 1 题 + 给推荐默认值**（方便直接回「按推荐」）。
+   - **一次只问 1 题，按固定 6 段写法**（问题+例子 → 初步推荐 → 竞品怎么做[偏好题跳过；`concise` 压至 1–3 行] → 选项利弊 → 最终推荐 → 末行一句话确认）；开场列已定/未定议程、每定一题记入 `docs/brief.md`（标日期与用户/Coordinator 来源）、中途插调研回来先报进度；产品类收口前必问「为什么选我们」与「可测过关线」，高风险假设先做最小试验（详见 [grill.md](./references/grill.md) 与 [competitor-research.md](./references/competitor-research.md)）。
    - 收口时显式确认：**「还有没有其他想补充的细节或新需求？没有的话我们就进入 Plan。」**
 3. **Step 3 · 内置 `Plan`（实施计划）**
    - 输出精炼结构化计划：目标、**Reuse-First 复用 vs 自研决策表**（包级 + 成熟项目/引擎级双层复用，过 5 项反 AI-Slop 筛查，见 [reuse-and-screening.md](./references/reuse-and-screening.md)）、画风方向（新 UI 项目先给 2–3 套风格方向供选，不锁死单一审美）、互斥 Mandate 分工、每张工单的测试要点（仅在 Plan 阶段规划、不读代码，详见 [testing-strategy.md](./references/testing-strategy.md)）、Hard Gates 与验收标准。
@@ -90,7 +90,7 @@ description: 仅限直接与用户对话的主会话（Coordinator）使用；�
 
 | 阶段 | 核心产出 | 按需加载模块 / 模板 |
 | :--- | :--- | :--- |
-| **P0 · 立项、竞品扫描、定画风与骨架** | 竞品与复用决策表、2–3 套画风方向拍板 + `DESIGN_SYSTEM.md`（UI 项目）、`AGENTS.md`、`docs/COORDINATOR.md`、`docs/tickets/` 现场表、门禁/隐私脚本、GitHub CI/PR/Issue 模板 | [reuse-and-screening.md](./references/reuse-and-screening.md) · [readme-and-privacy.md](./references/readme-and-privacy.md) *(§2 美术定调)* · [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) · [AGENTS.template.md](./assets/AGENTS.template.md) · [COORDINATOR.template.md](./assets/COORDINATOR.template.md) · [tickets.template.md](./assets/tickets.template.md) · [verify-gates.template.sh](./scripts/verify-gates.template.sh) · [assets/github/](./assets/github/ci.template.yml) |
+| **P0 · 立项、竞品扫描、定画风与骨架** | 竞品漏斗与复用决策表、2–3 套画风方向拍板 + `DESIGN_SYSTEM.md`（UI 项目）、`AGENTS.md`、`docs/COORDINATOR.md`、`docs/brief.md`、`docs/tickets/` 现场表、门禁/隐私脚本、GitHub CI/PR/Issue 模板 | [competitor-research.md](./references/competitor-research.md) · [grill.md](./references/grill.md) · [reuse-and-screening.md](./references/reuse-and-screening.md) · [readme-and-privacy.md](./references/readme-and-privacy.md) *(§2 美术定调)* · [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) · [AGENTS.template.md](./assets/AGENTS.template.md) · [COORDINATOR.template.md](./assets/COORDINATOR.template.md) · [brief.template.md](./assets/brief.template.md) · [tickets.template.md](./assets/tickets.template.md) · [verify-gates.template.sh](./scripts/verify-gates.template.sh) · [assets/github/](./assets/github/ci.template.yml) |
 | **P1 · 垂直切片、契约冻结与多波次并行** | 先跑通最小核心验证（Vertical Slice）再铺主 UI（先锁 Token）；冻结共享类型 + 锁文件 → 互斥 Mandate 分波次并行 | [agent-roles.md](./references/agent-roles.md) · [ticket-and-gates.md](./references/ticket-and-gates.md) *(§1.5)* |
 | **P2 · 门禁、实机 QA 与止损** | 只读 `verifier-worker` 跑全套 Hard Gates、代码审查（仅 verifier-worker，禁主会话）、包体积检查、矢量/静态资源真实性、桌面 + 移动实机 QA、i18n 对齐、2 次失败止损 | [ticket-and-gates.md](./references/ticket-and-gates.md) · [code-review.md](./references/code-review.md) · [debug.md](./references/debug.md) |
 | **P3 · 隐私审计、README 与审美精修** | 全库路径/时区/邮箱/密钥/`.env`/EXIF 扫描脱敏；画廊级双语 README 基线；按需开启 **Visual Craft Pass（审美精修轮）** | [readme-and-privacy.md](./references/readme-and-privacy.md) · [privacy-scan.template.sh](./scripts/privacy-scan.template.sh) |

@@ -11,7 +11,7 @@ set -euo pipefail
 #
 # Disable completely with SHIP_FLOW_NO_UPDATE_CHECK=1.
 
-CURRENT_VERSION="1.1.2"
+CURRENT_VERSION="1.2.0"
 REPO="${SHIP_FLOW_REPO:-fabioLiang/ship-flow}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
 CACHE_FILE="${CACHE_DIR}/ship-flow-update-check"

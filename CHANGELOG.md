@@ -2,6 +2,26 @@
 
 All notable changes to `ship-flow` are documented in this file following Semantic Versioning.
 
+## [1.2.0] — 2026-12-25
+
+### Added
+- **Tiered 9-Step Competitor Research Funnel & Safe Evaluation Protocol** (`references/competitor-research.md`):
+  - **Why**: `reuse-and-screening.md` covered picking libraries, not comparing competing products end-to-end or preventing third-party software from mutating user configs during trials.
+  - Adds 3 sizing tiers (small tool: 5–8 searched / 2–3 inspected / no live trial; regular product: 10–15 / 2–3 live trials; crowded long-term product: full 9-step funnel with 5–7 live trials).
+  - Standardizes source review by the Coordinator for ranking-critical conclusions (preventing uneven Worker scoring), issue/community discussion status differentiation (shipped / unresolved / proposed), 4-mode component-level adoption (requiring a standalone trial run before claiming code can be copied directly), and positioning ("why choose us" + explicit non-goals).
+  - Adds 7 third-party software evaluation safety redlines backed by real lessons (pre-launch source audit, pre/post/final global config hash fingerprints, isolated data dir / stripped API keys / no telemetry / localhost-only / minimal permissions, package hash/signature + scan + disabled install scripts, command review, process/port cleanup, and immediate stop-and-report on boundary violations).
+- **Structured 6-Part `Grill` Format & Process Management** (`references/grill.md`):
+  - **Why**: Prevents impression-based recommendations that shift once competitors are checked, stops mid-Grill research detours from losing agenda progress, and forces differentiation and measurable acceptance bars before `Plan`.
+  - Defines the fixed 6-part single-question format (question + example, initial lean, competitor evidence with explicit tested vs. source-only labels and skipping personal-preference items, 2–4 option trade-offs, final recommendation with change rationale, standalone 1-line confirmation), `concise` 1–3 line compression, a real reference example, and 7 process rules (agenda, immediate provenance logging, detour progress recap, new-idea triage, two mandatory product positioning questions, pre-`Plan` spike verification, unchanged closing prompt).
+- **Product Brief & Grill Log Template** (`assets/brief.template.md`):
+  - **Why**: Separates Coordinator/user discovery notes, decision provenance (`用户提出` / `Coordinator 补充`), positioning/acceptance bars, and pre-`Plan` spikes into `docs/brief.md` so Worker contexts reading `docs/tickets/` stay lean.
+
+### Changed
+- **`SKILL.md` (minimal growth)**: Concisely references `grill.md`, `competitor-research.md`, and `docs/brief.md` in Step 2 `Grill` and the P0 routing row while keeping Iron Rules 1–6, Coordinator-only guard/description, and dual-mode state machine untouched.
+- **`references/reuse-and-screening.md`**: Links `competitor-research.md` and adds the 4-mode component-level adoption table with the standalone trial-run requirement for direct code reuse.
+- **`assets/tickets.template.md`**: Adds `Brief` header pointer to `docs/brief.md` (`../brief.md`) only (`Recoverable Project State` and ticket table untouched).
+- **Version & Docs Sync**: Bumps `SKILL.md`, `scripts/check-update.sh`, and bilingual READMEs to `v1.2.0` (29 skill files).
+
 ## [1.1.2] — 2026-12-24
 
 ### Fixed
