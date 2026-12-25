@@ -19,7 +19,7 @@ All notable changes to `ship-flow` are documented in this file following Semanti
 ### Changed
 - **`SKILL.md` (minimal growth)**: Concisely references `grill.md`, `competitor-research.md`, and `docs/brief.md` in Step 2 `Grill` and the P0 routing row while keeping Iron Rules 1–6, Coordinator-only guard/description, and dual-mode state machine untouched.
 - **`references/reuse-and-screening.md`**: Links `competitor-research.md` and adds the 4-mode component-level adoption table with the standalone trial-run requirement for direct code reuse.
-- **`assets/tickets.template.md`**: Adds `Brief: [brief.md](../brief.md)` pointer in the header line only (`Recoverable Project State` and ticket table untouched).
+- **`assets/tickets.template.md`**: Adds `Brief` header pointer to `docs/brief.md` (`../brief.md`) only (`Recoverable Project State` and ticket table untouched).
 - **Version & Docs Sync**: Bumps `SKILL.md`, `scripts/check-update.sh`, and bilingual READMEs to `v1.2.0` (29 skill files).
 
 ## [1.1.2] — 2026-12-24
