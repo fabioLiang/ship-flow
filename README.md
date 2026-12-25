@@ -8,7 +8,7 @@
 
 <br />
 
-[![Version](https://img.shields.io/badge/release-v1.1.2-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![Version](https://img.shields.io/badge/release-v1.2.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#quick-install-and-deployment)
@@ -135,7 +135,13 @@ Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_RE
 
 ## Recent Updates
 
-### v1.1.2 (Latest)
+### v1.2.0 (Latest)
+- **Release Date**: `2026-12-25`
+- **What's New**:
+  - **Competitor Research Funnel & Safe Evaluation** (`references/competitor-research.md`, `references/reuse-and-screening.md`): adds 3 sizing tiers (avoiding overkill on small tools), a 9-step funnel with Coordinator source verification, 4-mode component-level adoption (requiring standalone trial runs before direct code copy), and 7 safety redlines for trying third-party software (source audit, config hash fingerprints, isolated data/keys, process cleanup, immediate stop-on-breach).
+  - **Structured 6-Part `Grill` & Brief Template** (`references/grill.md`, `assets/brief.template.md`, `SKILL.md`, `assets/tickets.template.md`): fixes each single `Grill` question into a 6-part evidence-backed structure (`concise` compresses competitor notes to 1–3 lines; personal preferences skip competitors), tracks agenda/provenance/spikes in `docs/brief.md` with detour progress recaps, and adds "why choose us" + measurable acceptance bars while keeping `SKILL.md` lean.
+
+### v1.1.2
 - **Release Date**: `2026-12-24`
 - **Fixed**:
   - **Cross-Platform Python 3 Detection & JSON Fallback** (`scripts/check-update.sh`): on Windows 11 Git Bash and minimal shells where `jq`/`python3` are absent (or `python3` is a Microsoft Store alias stub), `detect_python3()` probes `python3` → `python` → `py -3` with UTF-8 env settings and `sys.argv` paths (fixing silent update failures and skipped two-layer diffs), backed by a pure `grep`/`sed` fallback for `tag_name` and `html_url` when neither `jq` nor Python 3 is installed.
@@ -168,7 +174,7 @@ Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_RE
 ---
 
 <details>
-<summary><strong>📦 Technical Appendix — Complete Package Structure (26 Skill Files + Repo Files)</strong></summary>
+<summary><strong>📦 Technical Appendix — Complete Package Structure (29 Skill Files + Repo Files)</strong></summary>
 
 <br />
 
@@ -179,7 +185,9 @@ ship-flow/
 ├── THIRD_PARTY_NOTICES.md                # Apache-2.0 attribution, modification & non-endorsement notices
 ├── LICENSES/Apache-2.0.txt               # Full Apache License 2.0 text for adapted engineering checklists
 ├── references/                           # On-demand modular playbooks (token-efficient)
-│   ├── reuse-and-screening.md            # Dual-level reuse scan & 5-point anti-AI-slop gate
+│   ├── competitor-research.md            # Tiered 9-step competitor funnel, 4-mode adoption & 7 eval safety redlines
+│   ├── grill.md                          # Fixed 6-part Grill question format, concise mode & process management
+│   ├── reuse-and-screening.md            # Dual-level reuse scan, 4-mode adoption & 5-point anti-AI-slop gate
 │   ├── adopt-existing.md                 # 5-step non-destructive brownfield adoption
 │   ├── agent-roles.md                    # Control/Execution separation, mandates, waves & pitfalls
 │   ├── ticket-and-gates.md               # 0→1 vertical slice, Recoverable State, Hard Gates, review & stop-loss
@@ -197,6 +205,7 @@ ship-flow/
 ├── assets/
 │   ├── AGENTS.template.md                # Ready-to-copy concise AGENTS.md template (all roles)
 │   ├── COORDINATOR.template.md           # Coordinator-only orchestration rules (copied to docs/COORDINATOR.md; workers skip)
+│   ├── brief.template.md                 # Product brief, Grill agenda, decision provenance & pre-Plan spike log
 │   ├── tickets.template.md               # Recoverable Project State (with Execution Mode) + tickets
 │   ├── dashboard.template.html           # Dual-view interactive snapshot dashboard & Command Center
 │   └── github/                           # Stack-agnostic ci.template.yml, PR & Issue templates

@@ -8,7 +8,7 @@
 
 <br />
 
-[![Version](https://img.shields.io/badge/release-v1.1.2-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![Version](https://img.shields.io/badge/release-v1.2.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#快速安装与项目部署)
@@ -135,7 +135,13 @@ bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取�
 
 ## 最近更新
 
-### v1.1.2（最新）
+### v1.2.0（最新）
+- **更新日期**：`2026-12-25`
+- **更新内容**：
+  - **竞品筛选漏斗与实测安全红线**（`references/competitor-research.md`、`references/reuse-and-screening.md`）：新增按规模分档（小工具轻量不实测）、9 步筛选漏斗（含 Coordinator 亲自复核关键源码）、4 种按部分取舍做法（声称“直接搬代码”必先单独拆出试跑通），以及 7 条实测第三方软件安全红线（启动前查源码、配置哈希指纹前后比对、独立目录去密钥、进程核对与越界即停）。
+  - **结构化 6 段 `Grill` 与决策简报模板**（`references/grill.md`、`assets/brief.template.md`、`SKILL.md`、`assets/tickets.template.md`）：固定每题 6 段有据写法（`concise` 压缩竞品依据至 1–3 行，个人偏好题跳过竞品），通过 `docs/brief.md` 维护议程进度、来源标注、定位过关线与前置最小试验，保持 `SKILL.md` 精简不膨胀。
+
+### v1.1.2
 - **更新日期**：`2026-12-24`
 - **修复**：
   - **跨平台 Python 3 探测与 JSON 回退**（`scripts/check-update.sh`）：在缺少 `jq`/`python3` 的 Windows 11 Git Bash 与精简 Shell（或 `python3` 为微软商店别名占位符）中，`detect_python3()` 按 `python3` → `python` → `py -3` 实测探测并统一使用 UTF-8 与 `sys.argv` 传参（避免更新检查静默失败及跳过双层差异分析）；两者皆缺时回退至纯 `grep`/`sed` 解析 `tag_name` 与 `html_url`。
@@ -168,7 +174,7 @@ bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取�
 ---
 
 <details>
-<summary><strong>📦 技术附录 — 完整目录结构（26 份 Skill 文件 + 仓库文件）</strong></summary>
+<summary><strong>📦 技术附录 — 完整目录结构（29 份 Skill 文件 + 仓库文件）</strong></summary>
 
 <br />
 
@@ -179,7 +185,9 @@ ship-flow/
 ├── THIRD_PARTY_NOTICES.md                # Apache-2.0 归属、改动说明与非背书声明
 ├── LICENSES/Apache-2.0.txt               # 改编工程清单适用的 Apache License 2.0 全文
 ├── references/                           # 按阶段按需加载模块（极省 Token）
-│   ├── reuse-and-screening.md            # 双层开源复用扫描与 5 项反 AI-Slop 筛查
+│   ├── competitor-research.md            # 分档 9 步竞品漏斗、4 种取舍与 7 条实测安全红线
+│   ├── grill.md                          # 固定 6 段 Grill 写法、concise 压缩与过程管理
+│   ├── reuse-and-screening.md            # 双层开源复用扫描、4 种取舍与 5 项反 AI-Slop 筛查
 │   ├── adopt-existing.md                 # 半途 / 存量项目 5 步无损接入指南
 │   ├── agent-roles.md                    # Control/Execution 分离、Mandate 分工与避雷清单
 │   ├── ticket-and-gates.md               # 0→1 垂直切片、可恢复现场表、Hard Gates、审查与止损
@@ -197,6 +205,7 @@ ship-flow/
 ├── assets/
 │   ├── AGENTS.template.md                # 可直接拷贝的精简 AGENTS.md 模板（全角色通用）
 │   ├── COORDINATOR.template.md           # 仅主会话编排规则模板（拷贝为 docs/COORDINATOR.md，Worker 跳过）
+│   ├── brief.template.md                 # 产品简报、Grill 议程、来源标注与前置最小试验模板
 │   ├── tickets.template.md               # 含 Execution Mode 的可恢复现场表与工单模板
 │   ├── dashboard.template.html           # 双视图交互式快照看板与指令速查中心
 │   └── github/                           # 跨栈通用 ci.template.yml、PR 与 Issue 模板
