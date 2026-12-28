@@ -8,7 +8,7 @@
 
 <br />
 
-[![Version](https://img.shields.io/badge/release-v1.2.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![Version](https://img.shields.io/badge/release-v1.3.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#快速安装与项目部署)
@@ -27,20 +27,38 @@
 
 `ship-flow` 是**零外部依赖、开箱即用的独立 Agent Skill**（`SKILL.md` + `references/` + `scripts/` + `assets/`）。
 
-### 1. 全局安装（推荐：装一次，所有新项目与半途项目直接通用）
+### 1. Claude Code 插件安装（Claude Code 用户推荐）
+
+在 Claude Code 里执行：
+
+```text
+/plugin marketplace add fabioLiang/ship-flow
+/plugin install ship-flow@ship-flow
+```
+
+对话里直接说 `用 ship-flow …`，或输入 `/ship-flow:ship-flow` 即可调用。更新交给插件系统，自带的 `check-update.sh` 会自动停用：
+
+```bash
+claude plugin marketplace update ship-flow
+claude plugin update ship-flow@ship-flow   # 然后重启 Claude Code
+```
+
+第三方市场默认不自动更新，可在 `/plugin` → **Marketplaces** 里开启。如果之前 clone 过 `~/.claude/skills/ship-flow`，请先删掉该目录，避免技能重复出现（`my-changes.md` 存放在别处，不受影响）。
+
+### 2. Git Clone 全局安装（全平台通用）
 
 ```bash
 # Antigravity（本地目录版；云端/App 用户在 Skills 里导入一次即可全局通用）
 git clone https://github.com/fabioLiang/ship-flow.git ~/.gemini/config/skills/ship-flow
 
-# Claude Code
+# Claude Code（不用插件时的备选，保留 check-update.sh 自更新）
 git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow
 
 # Codex / 其他 Agent Skills CLI（推荐：避免改动 ~/.codex 认证与配置，已在 codex-cli 0.177.4 实测；~/.codex/skills/ship-flow 仍作为备选支持）
 git clone https://github.com/fabioLiang/ship-flow.git ~/.agents/skills/ship-flow
 ```
 
-### 2. 部署到单个项目（新项目或做了一半的现有仓库）
+### 3. 部署到单个项目（新项目或做了一半的现有仓库）
 
 在**目标项目根目录**执行（自动移除嵌套 `.git`，不与主仓库冲突）：
 
@@ -52,7 +70,7 @@ mkdir -p .agents/skills && git clone --depth 1 https://github.com/fabioLiang/shi
 mkdir -p .claude/skills && git clone --depth 1 https://github.com/fabioLiang/ship-flow.git .claude/skills/ship-flow && rm -rf .claude/skills/ship-flow/.git
 ```
 
-### 3. 对话内激活（从零新建 vs 半途接入）
+### 4. 对话内激活（从零新建 vs 半途接入）
 
 - **从零新建（0→1）**：`用 ship-flow 从零搭一个 <项目想法>`
 - **半途 / 存量接入**：`用 ship-flow 接入这个现有项目` *（触发 `references/adopt-existing.md` 的 5 步无损接入，绝不推翻现有业务代码）*
@@ -125,6 +143,8 @@ bash <skill_dir>/scripts/check-update.sh --skip 1.1.0   # 跳过指定版本提�
 bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取、校验 SKILL.md、备份至 skills/ 外（${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<version>/）并安全替换（失败自动回滚）
 ```
 
+*Claude Code 插件安装版*：该脚本自动停用，请改用[上文](#1-claude-code-插件安装claude-code-用户推荐)的插件更新命令。
+
 设置 `SHIP_FLOW_NO_UPDATE_CHECK=1` 可完全关闭检查，设置 `SHIP_FLOW_REPO=<owner>/<repo>` 可切换至你的 Fork 仓库。
 
 **为什么采用双层更新**：`--apply` 只替换主干与许可声明并完整保留外部使用者层（`${XDG_CONFIG_HOME:-~/.config}/ship-flow/my-changes.md`，见 [`references/personalization.md`](./references/personalization.md)），仅在微调涉及的主干章节确实变化时逐条提示合并，并硬拒收任何试图放宽安全护栏的条目。
@@ -135,7 +155,13 @@ bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # 确认后拉取�
 
 ## 最近更新
 
-### v1.2.0（最新）
+### v1.3.0（最新）
+- **更新日期**：`2026-12-28`
+- **更新内容**：
+  - **可安装的 Claude Code 插件**（`.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`）：`/plugin marketplace add fabioLiang/ship-flow` + `/plugin install ship-flow@ship-flow` 即可安装；现有文件均未挪动，git clone 装法照常可用。
+  - **插件版停用自更新**（`scripts/check-update.sh`、`SKILL.md`）：插件安装由插件系统负责更新；CI 新增版本号一致性校验。
+
+### v1.2.0
 - **更新日期**：`2026-12-25`
 - **更新内容**：
   - **竞品筛选漏斗与实测安全红线**（`references/competitor-research.md`、`references/reuse-and-screening.md`）：新增按规模分档（小工具轻量不实测）、9 步筛选漏斗（含 Coordinator 亲自复核关键源码）、4 种按部分取舍做法（声称“直接搬代码”必先单独拆出试跑通），以及 7 条实测第三方软件安全红线（启动前查源码、配置哈希指纹前后比对、独立目录去密钥、进程核对与越界即停）。

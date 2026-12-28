@@ -501,6 +501,85 @@ jobs:
           done
           echo "PYTHON_AND_GREP_FALLBACK_OK"
 
+      - name: Test check-update.sh is disabled in plugin installs only
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          export XDG_CACHE_HOME="$TMP_DIR/xdg"
+          export SHIP_FLOW_USER_LAYER="$TMP_DIR/none.md"
+
+          install_copy() {
+            mkdir -p "$1"
+            cp -R .claude-plugin SKILL.md CHANGELOG.md THIRD_PARTY_NOTICES.md LICENSES references scripts assets "$1/"
+          }
+          PLUGIN="$TMP_DIR/.claude/plugins/cache/ship-flow/ship-flow/1.0.0"
+          CUSTOM="$TMP_DIR/custom-root/cache/ship-flow/ship-flow/1.0.0"
+          CLONE="$TMP_DIR/.claude/skills/ship-flow"
+          install_copy "$PLUGIN"
+          install_copy "$CUSTOM"
+          install_copy "$CLONE"
+          tar -czf "$TMP_DIR/new.tar.gz" -C "$CLONE" .
+          export SHIP_FLOW_LOCAL_TARBALL="$TMP_DIR/new.tar.gz"
+          cp -R "$PLUGIN" "$TMP_DIR/plugin-before"
+
+          check_disabled() {
+            local dir="$1"
+            test -z "$(bash "$dir/scripts/check-update.sh" 2>&1)"
+            bash "$dir/scripts/check-update.sh" --force > "$TMP_DIR/out"
+            grep -q "claude plugin update" "$TMP_DIR/out"
+            bash "$dir/scripts/check-update.sh" --skip 9.9.9 > "$TMP_DIR/out"
+            grep -q "claude plugin update" "$TMP_DIR/out"
+            if bash "$dir/scripts/check-update.sh" --apply "$dir"; then
+              echo "FAIL: --apply must refuse in plugin install $dir" >&2
+              exit 1
+            fi
+          }
+          check_disabled "$PLUGIN"
+          CLAUDE_CODE_PLUGIN_CACHE_DIR="$TMP_DIR/custom-root" check_disabled "$CUSTOM"
+          if bash "$CLONE/scripts/check-update.sh" --apply "$PLUGIN"; then
+            echo "FAIL: --apply must refuse a plugin-managed target" >&2
+            exit 1
+          fi
+          test ! -e "$XDG_CACHE_HOME"
+          diff -r "$TMP_DIR/plugin-before" "$PLUGIN"
+
+          # A git clone also contains .claude-plugin/ but keeps the updater, which refreshes the manifest.
+          echo '{"name":"ship-flow","version":"0.0.1"}' > "$CLONE/.claude-plugin/plugin.json"
+          bash "$CLONE/scripts/check-update.sh" --apply "$CLONE" > "$TMP_DIR/out"
+          grep -q "Updated ship-flow" "$TMP_DIR/out"
+          cmp .claude-plugin/plugin.json "$CLONE/.claude-plugin/plugin.json"
+          echo "PLUGIN_UPDATER_OK"
+
+      - name: Plugin manifests & version sync
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          read = lambda p: pathlib.Path(p).read_text(encoding="utf-8")
+          plugin = json.loads(read(".claude-plugin/plugin.json"))
+          market = json.loads(read(".claude-plugin/marketplace.json"))
+          version = plugin["version"]
+          assert re.fullmatch(r"\d+\.\d+\.\d+", version), version
+          entry, = market["plugins"]
+          assert entry["name"] == plugin["name"] == "ship-flow" and entry["source"] == "./"
+          assert "version" not in entry, "keep the version in plugin.json only"
+          assert not pathlib.Path("skills").exists(), "a skills/ directory stops the root SKILL.md from loading"
+          v = r"(\d+\.\d+\.\d+)"
+          patterns = {
+              "SKILL.md": [rf"（v{v}）", rf"当前版本：`v{v}`", rf"（当前 `v{v}`）"],
+              "scripts/check-update.sh": [rf'(?m)^CURRENT_VERSION="{v}"'],
+              "CHANGELOG.md": [rf"(?m)^## \[{v}\]"],
+              "README.md": [rf"release-v{v}-", rf"### v{v} \(Latest\)"],
+              "README.zh-CN.md": [rf"release-v{v}-", rf"### v{v}（最新）"],
+          }
+          for path, pats in patterns.items():
+              for pat in pats:
+                  m = re.search(pat, read(path))
+                  assert m, f"{path}: no version matching {pat}"
+                  assert m.group(1) == version, f"{path}: {m.group(1)} != plugin.json {version}"
+          print(f"PLUGIN_VERSION_SYNC_OK {version}")
+          PY
+
       - name: YAML frontmatter & workflow validation
         run: |
           ruby -ryaml -e '
