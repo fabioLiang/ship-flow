@@ -8,7 +8,7 @@
 
 <br />
 
-[![Version](https://img.shields.io/badge/release-v1.2.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
+[![Version](https://img.shields.io/badge/release-v1.3.0-0969DA?style=flat-square)](https://github.com/fabioLiang/ship-flow/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/fabioLiang/ship-flow/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/fabioLiang/ship-flow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A7F37?style=flat-square)](./LICENSE)
 [![Platforms](https://img.shields.io/badge/works_with-Antigravity%20%C2%B7%20Claude%20Code%20%C2%B7%20Codex-6E40C9?style=flat-square)](#quick-install-and-deployment)
@@ -27,20 +27,38 @@
 
 `ship-flow` ships as a **zero-dependency, self-contained Agent Skill** (`SKILL.md` + `references/` + `scripts/` + `assets/`).
 
-### 1. Global Install (Recommended — install once for every new & existing project)
+### 1. Claude Code Plugin (Recommended for Claude Code)
+
+Run inside Claude Code:
+
+```text
+/plugin marketplace add fabioLiang/ship-flow
+/plugin install ship-flow@ship-flow
+```
+
+Invoke it by asking for `ship-flow` or with `/ship-flow:ship-flow`. Updates go through the plugin system, and the bundled `check-update.sh` turns itself off:
+
+```bash
+claude plugin marketplace update ship-flow
+claude plugin update ship-flow@ship-flow   # then restart Claude Code
+```
+
+Auto-update is off by default for third-party marketplaces; enable it under `/plugin` → **Marketplaces**. If you previously cloned into `~/.claude/skills/ship-flow`, remove that folder first so the skill is not listed twice (your `my-changes.md` lives elsewhere and is kept).
+
+### 2. Global Install via Git Clone (all platforms)
 
 ```bash
 # Antigravity (local config; Cloud/App users can also import via Skills / save_skill once)
 git clone https://github.com/fabioLiang/ship-flow.git ~/.gemini/config/skills/ship-flow
 
-# Claude Code
+# Claude Code (alternative to the plugin; keeps the check-update.sh updater)
 git clone https://github.com/fabioLiang/ship-flow.git ~/.claude/skills/ship-flow
 
 # Codex / Agent Skills CLI (recommended: avoids touching ~/.codex auth/config; verified on codex-cli 0.177.4; ~/.codex/skills/ship-flow remains supported as an alternative)
 git clone https://github.com/fabioLiang/ship-flow.git ~/.agents/skills/ship-flow
 ```
 
-### 2. Deploy into a Specific Project (New Repo or Halfway / Existing Repo)
+### 3. Deploy into a Specific Project (New Repo or Halfway / Existing Repo)
 
 Run from the **target project root** (strips nested `.git` so it never conflicts with your repository):
 
@@ -52,7 +70,7 @@ mkdir -p .agents/skills && git clone --depth 1 https://github.com/fabioLiang/shi
 mkdir -p .claude/skills && git clone --depth 1 https://github.com/fabioLiang/ship-flow.git .claude/skills/ship-flow && rm -rf .claude/skills/ship-flow/.git
 ```
 
-### 3. Activate in Chat (0→1 vs. Halfway Project)
+### 4. Activate in Chat (0→1 vs. Halfway Project)
 
 - **Brand-new project (0→1)**: `Use ship-flow to build <your idea> from scratch`
 - **Halfway / existing project**: `Use ship-flow to adopt this existing repo` *(runs the non-destructive 5-step brownfield onboarding in `references/adopt-existing.md` without rewriting business code)*
@@ -125,6 +143,8 @@ bash <skill_dir>/scripts/check-update.sh --skip 1.1.0  # Ignore a specific relea
 bash <skill_dir>/scripts/check-update.sh --apply <skill_dir>  # Pull, verify SKILL.md, back up outside skills/ (${XDG_CACHE_HOME:-~/.cache}/ship-flow/backups/<version>/) & swap (rollback on failure)
 ```
 
+*Claude Code plugin installs*: this script is disabled automatically; use the plugin update commands [above](#1-claude-code-plugin-recommended-for-claude-code) instead.
+
 Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_REPO=<owner>/<repo>` to point at your own fork.
 
 **Why two-layer updates matter**: `--apply` upgrades core trunk files and license notices while preserving your external user layer (`${XDG_CONFIG_HOME:-~/.config}/ship-flow/my-changes.md`, see [`references/personalization.md`](./references/personalization.md)), flagging only customized sections whose upstream text changed and hard-rejecting any rule that weakens safety guardrails.
@@ -135,7 +155,13 @@ Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_RE
 
 ## Recent Updates
 
-### v1.2.0 (Latest)
+### v1.3.0 (Latest)
+- **Release Date**: `2026-12-28`
+- **What's New**:
+  - **Installable Claude Code Plugin** (`.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`): `/plugin marketplace add fabioLiang/ship-flow` + `/plugin install ship-flow@ship-flow`. No existing files moved; git-clone installs keep working.
+  - **Updater Off in Plugin Installs** (`scripts/check-update.sh`, `SKILL.md`): the plugin system owns updates there, and CI now fails if version numbers drift apart.
+
+### v1.2.0
 - **Release Date**: `2026-12-25`
 - **What's New**:
   - **Competitor Research Funnel & Safe Evaluation** (`references/competitor-research.md`, `references/reuse-and-screening.md`): adds 3 sizing tiers (avoiding overkill on small tools), a 9-step funnel with Coordinator source verification, 4-mode component-level adoption (requiring standalone trial runs before direct code copy), and 7 safety redlines for trying third-party software (source audit, config hash fingerprints, isolated data/keys, process cleanup, immediate stop-on-breach).
@@ -174,12 +200,13 @@ Set `SHIP_FLOW_NO_UPDATE_CHECK=1` to disable checks completely, or `SHIP_FLOW_RE
 ---
 
 <details>
-<summary><strong>📦 Technical Appendix — Complete Package Structure (29 Skill Files + Repo Files)</strong></summary>
+<summary><strong>📦 Technical Appendix — Complete Package Structure (31 Skill Files + Repo Files)</strong></summary>
 
 <br />
 
 ```text
 ship-flow/
+├── .claude-plugin/                       # Claude Code plugin.json & marketplace.json
 ├── SKILL.md                              # Master router, core ironclad rules, dual modes & built-in Grill→Plan→Goal
 ├── CHANGELOG.md                          # Semantic version release notes
 ├── THIRD_PARTY_NOTICES.md                # Apache-2.0 attribution, modification & non-endorsement notices

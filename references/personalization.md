@@ -116,6 +116,10 @@
      3. **`3) 合并成新的一条`**（结合新主干与个人偏好重写 `Change`）。
    - 使用者答复后，再由 Agent 将最终决定写回 `my-changes.md`。
 
+### Claude Code 插件安装版
+
+由插件系统更新（`claude plugin marketplace update ship-flow && claude plugin update ship-flow@ship-flow`），`check-update.sh` 自动停用，因此**没有脚本自动输出冲突对照**。`my-changes.md` 在插件目录之外，更新不会改动它；更新后若有 `已采纳` 条目，由主会话对照 `CHANGELOG.md` 检查其 `Target` 章节是否变化，变化的条目按上面第 4 步的三选项逐条询问。
+
 ### 托管 Skill 环境
 
 托管环境升级时同样严格遵守“**先保留使用者层 → 替换主干并同步许可文件 → 逐条对照变更章节询问合并**”流程，绝不跳过冲突提示。

@@ -1,0 +1,16 @@
+{
+  "name": "ship-flow",
+  "description": "Marketplace for the ship-flow multi-agent development & release workflow skill.",
+  "owner": {
+    "name": "fabioLiang",
+    "url": "https://github.com/fabioLiang"
+  },
+  "plugins": [
+    {
+      "name": "ship-flow",
+      "source": "./",
+      "description": "Multi-agent development & release workflow for new (0→1) and existing projects, from requirements to a verified PR and release.",
+      "category": "development"
+    }
+  ]
+}

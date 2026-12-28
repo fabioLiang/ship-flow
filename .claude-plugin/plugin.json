@@ -1,0 +1,14 @@
+{
+  "name": "ship-flow",
+  "displayName": "ship-flow",
+  "version": "1.3.0",
+  "description": "Multi-agent development & release workflow for new (0→1) and existing projects: Grill → Plan → Goal, disjoint worker mandates, Hard Gates, privacy audit, and PR-based shipping. Skill content is in Chinese.",
+  "author": {
+    "name": "fabioLiang",
+    "url": "https://github.com/fabioLiang"
+  },
+  "homepage": "https://github.com/fabioLiang/ship-flow#readme",
+  "repository": "https://github.com/fabioLiang/ship-flow",
+  "license": "MIT AND Apache-2.0",
+  "keywords": ["workflow", "multi-agent", "planning", "code-review", "release", "brownfield"]
+}

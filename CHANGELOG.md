@@ -2,6 +2,21 @@
 
 All notable changes to `ship-flow` are documented in this file following Semantic Versioning.
 
+## [1.3.0] — 2026-12-28
+
+### Added
+- **Claude Code Plugin & Marketplace Manifests** (`.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`):
+  - **Why**: lets others install with `/plugin marketplace add fabioLiang/ship-flow` and `/plugin install ship-flow@ship-flow` instead of cloning by hand.
+  - The repository root is the plugin (root `SKILL.md`, no `skills/` directory), so no existing file moved. The version lives only in `plugin.json`; the marketplace entry omits it so the two cannot disagree.
+- **CI**: manifest and version-sync check (`plugin.json`, `SKILL.md`, `check-update.sh`, `CHANGELOG.md`, both READMEs) and updater tests for plugin installs.
+
+### Changed
+- **Built-in updater disabled in plugin installs** (`scripts/check-update.sh`, `SKILL.md`, `references/personalization.md`):
+  - **Why**: overwriting files inside the plugin cache would leave them out of step with the version the plugin system has recorded.
+  - Detection uses the plugin cache / marketplace directory layout, not the presence of `plugin.json`, because git clones under `skills/` now contain that file too and must keep the updater.
+  - The default check exits silently, `--force` / `--skip` print the plugin update command, and `--apply` refuses, including when another copy targets a plugin directory.
+- `--apply` now also replaces `.claude-plugin/`, so upgraded git-clone installs do not keep a stale plugin version.
+
 ## [1.2.0] — 2026-12-25
 
 ### Added

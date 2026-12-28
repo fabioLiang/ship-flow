@@ -10,8 +10,12 @@ set -euo pipefail
 #                              and swap safely (auto-rollback on failure).
 #
 # Disable completely with SHIP_FLOW_NO_UPDATE_CHECK=1.
+#
+# Installed as a Claude Code marketplace plugin, every mode is turned off: the plugin system
+# owns updates there. A git clone under skills/ keeps this updater even though it also
+# contains .claude-plugin/plugin.json.
 
-CURRENT_VERSION="1.2.0"
+CURRENT_VERSION="1.3.0"
 REPO="${SHIP_FLOW_REPO:-fabioLiang/ship-flow}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
 CACHE_FILE="${CACHE_DIR}/ship-flow-update-check"
@@ -21,7 +25,7 @@ INTERVAL_DAYS="${SHIP_FLOW_CHECK_INTERVAL_DAYS:-7}"
 SHIP_FLOW_USER_LAYER="${SHIP_FLOW_USER_LAYER:-${XDG_CONFIG_HOME:-$HOME/.config}/ship-flow/my-changes.md}"
 SHIP_FLOW_LOCAL_TARBALL="${SHIP_FLOW_LOCAL_TARBALL:-}"
 SHIP_FLOW_SIMULATE_SWAP_FAILURE="${SHIP_FLOW_SIMULATE_SWAP_FAILURE:-0}"
-CORE_ITEMS=(SKILL.md CHANGELOG.md references scripts assets LICENSES THIRD_PARTY_NOTICES.md)
+CORE_ITEMS=(.claude-plugin SKILL.md CHANGELOG.md references scripts assets LICENSES THIRD_PARTY_NOTICES.md)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_SKILL_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -44,6 +48,46 @@ case "${1:-}" in
     exit 2
     ;;
 esac
+
+# True for a directory managed by Claude Code's plugin system:
+#   <plugins root>/cache/<marketplace>/<plugin>/<version>  (installed copy)
+#   <plugins root>/marketplaces/<marketplace>              (marketplace clone)
+# <plugins root> is ~/.claude/plugins unless CLAUDE_CODE_PLUGIN_CACHE_DIR is set.
+is_plugin_managed_dir() {
+  local dir="$1"
+  local root="${CLAUDE_CODE_PLUGIN_CACHE_DIR:-}"
+  [[ -f "${dir}/.claude-plugin/plugin.json" ]] || return 1
+  case "$dir" in
+    */plugins/cache/*/*/* | */plugins/marketplaces/*) return 0 ;;
+  esac
+  if [[ -n "$root" && -d "$root" ]]; then
+    root="$(cd "$root" && pwd -P)"
+    case "$(cd "$dir" && pwd -P)" in
+      "$root"/cache/*/*/* | "$root"/marketplaces/*) return 0 ;;
+    esac
+  fi
+  return 1
+}
+
+print_plugin_update_help() {
+  echo "ship-flow v${CURRENT_VERSION} is installed as a Claude Code plugin; the built-in updater is disabled."
+  echo "Update it with: claude plugin marketplace update ship-flow && claude plugin update ship-flow@ship-flow"
+  echo "(replace the marketplace name if you installed it from a different one), then restart Claude Code."
+}
+
+if is_plugin_managed_dir "$DEFAULT_SKILL_DIR"; then
+  case "$MODE" in
+    check) exit 0 ;;
+    apply)
+      print_plugin_update_help >&2
+      exit 1
+      ;;
+    *)
+      print_plugin_update_help
+      exit 0
+      ;;
+  esac
+fi
 
 if [[ "$MODE" == "skip" ]]; then
   if [[ -z "$ARG" ]]; then
@@ -222,6 +266,11 @@ if [[ "$MODE" == "apply" ]]; then
   TARGET_DIR="$(cd "$TARGET_DIR" && pwd -P)"
   if [[ -z "$TARGET_DIR" || "$TARGET_DIR" == "/" ]]; then
     echo "Error: refusing to update root or unresolvable target directory '${ARG}'." >&2
+    exit 1
+  fi
+  if is_plugin_managed_dir "$TARGET_DIR"; then
+    echo "Error: '${TARGET_DIR}' is managed by the Claude Code plugin system; refusing to overwrite it." >&2
+    print_plugin_update_help >&2
     exit 1
   fi
   TARGET_PARENT="$(dirname "$TARGET_DIR")"
